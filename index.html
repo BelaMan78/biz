@@ -767,6 +767,63 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 .book-ph{padding:14px;text-align:center;font-weight:600;color:var(--text2);font-size:14px;line-height:1.3;}
 .book-title{font-weight:600;font-size:14px;color:var(--text);line-height:1.3;}
 .book-count{font-size:12px;color:var(--text3);margin-top:-4px;}
+/* ══ RESOURCES PAGE (webinar series) ══ */
+.res-wrap{max-width:1080px;margin:0 auto;padding:40px 24px 60px;}
+.res-section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;}
+.res-section-title{font-size:18px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:8px;}
+.res-section-title i{color:var(--accent);font-size:20px;}
+.res-section-sub{font-size:13px;color:var(--text2);margin-top:2px;}
+.res-progress{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--text2);}
+.res-progress-dots{display:flex;gap:5px;}
+.res-progress-dot{width:26px;height:6px;border-radius:3px;background:var(--border2);}
+.res-progress-dot.done{background:var(--success);}
+.res-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;}
+.res-card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--r-lg);overflow:hidden;display:flex;flex-direction:column;transition:box-shadow .15s,transform .15s;}
+.res-card:hover{box-shadow:0 6px 22px rgba(0,0,0,0.08);}
+.res-media{position:relative;aspect-ratio:16/9;background:#0b1626;overflow:hidden;}
+.res-media iframe{position:absolute;inset:0;width:100%;height:100%;border:0;}
+.res-thumb{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;cursor:pointer;background:#0b1626;display:block;}
+.res-thumb img{width:100%;height:100%;object-fit:cover;display:block;opacity:.92;transition:opacity .15s,transform .3s;}
+.res-thumb:hover img{opacity:1;transform:scale(1.03);}
+.res-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,0.95);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 4px 18px rgba(0,0,0,0.35);transition:transform .15s;}
+.res-thumb:hover .res-play,.res-thumb:focus-visible .res-play{transform:translate(-50%,-50%) scale(1.08);}
+.res-thumb:focus-visible{outline:3px solid var(--gallaudet-buff);outline-offset:-3px;}
+.res-upcoming{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:16px;color:var(--accent);background:linear-gradient(135deg,var(--accent-light) 0%,#f4f7fc 100%);}
+.res-upcoming i{font-size:34px;opacity:.85;}
+.res-upcoming-big{font-size:15px;font-weight:600;}
+.res-upcoming-small{font-size:12px;color:var(--text2);}
+.res-num{position:absolute;top:10px;left:10px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:20px;background:rgba(8,16,32,0.72);color:white;pointer-events:none;}
+.res-upcoming .res-num{background:var(--accent);}
+.res-body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1;}
+.res-pill{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:2px 9px;border-radius:20px;}
+.res-pill.rec{background:var(--success-light);color:var(--success);}
+.res-pill.soon{background:var(--vexample-light);color:var(--vexample);}
+.res-title{font-size:16px;font-weight:600;line-height:1.35;color:var(--text);}
+.res-meta{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+.res-desc{font-size:13px;color:var(--text2);line-height:1.6;white-space:pre-wrap;}
+.res-actions{margin-top:auto;padding-top:6px;display:flex;gap:8px;flex-wrap:wrap;}
+.res-link{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;padding:7px 14px;border-radius:var(--r-md);text-decoration:none;border:0.5px solid var(--border2);color:var(--text);background:transparent;}
+.res-link:hover{background:var(--bg2);}
+.res-link.primary{background:var(--accent);border-color:var(--accent);color:white;}
+.res-link.primary:hover{background:var(--accent2);}
+.res-link .ti-brand-youtube{color:#FF0000;}
+.res-empty{background:var(--bg);border:0.5px dashed var(--border2);border-radius:var(--r-lg);padding:28px;text-align:center;color:var(--text3);font-size:13px;}
+.res-toolbar{display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px;}
+/* editor */
+.res-ed-row{border:0.5px solid var(--border2);border-radius:var(--r-md);padding:14px 14px 4px;margin-bottom:12px;background:var(--bg2);}
+.res-ed-row-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:13px;font-weight:600;}
+.res-ed-row-head .row-btns{display:flex;gap:6px;}
+.res-ed-row .form-field input,.res-ed-row .form-field textarea{background:var(--bg);}
+#resEditorModal textarea{font-family:inherit;}
+.res-ed-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.res-ed-hint{font-size:11px;color:var(--text3);margin-top:4px;}
+.res-ed-hint.ok{color:var(--success);}
+.res-ed-hint.bad{color:var(--danger);}
+@media (max-width:768px){
+  .res-wrap{padding:24px 14px 40px;}
+  .res-grid{grid-template-columns:1fr;gap:16px;}
+  .res-ed-two{grid-template-columns:1fr;}
+}
 </style>
 </head>
 <body>
@@ -1074,6 +1131,44 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
     <div id="aboutSubMission" style="display:none;"></div>
     <div id="aboutSubConditions" style="display:none;"></div>
     <div id="aboutSubPrivacy" style="display:none;"></div>
+  </div>
+</div>
+
+<!-- ══ RESOURCES PAGE (webinar series) ══
+     Content lives in Firestore siteContent/webinars and is edited by admins
+     with the "Edit" button on the page itself (no code changes needed to
+     add a recording link or a new webinar). ══ -->
+<div class="page" id="pageResources">
+  <div class="res-wrap">
+    <div class="topics-hero">
+      <button class="btn topics-hero-edit-btn" id="resEditBtn" style="display:none;" onclick="openResourcesEditor()"><i class="ti ti-edit"></i> Edit</button>
+      <h1 id="resHeroTitle">Resources</h1>
+      <p id="resHeroBody"></p>
+    </div>
+    <div class="res-section-head">
+      <div>
+        <div class="res-section-title"><i class="ti ti-device-tv"></i><span id="resSeriesTitle">Webinar series</span></div>
+        <div class="res-section-sub" id="resSeriesSub"></div>
+      </div>
+      <div class="res-progress" id="resProgress"></div>
+    </div>
+    <div class="res-grid" id="resGrid"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="resEditorModal">
+  <div class="modal-box" style="width:min(760px,94vw);">
+    <div class="modal-title"><span>Edit Resources page</span><i class="ti ti-x modal-close-x" onclick="closeResourcesEditor()"></i></div>
+    <div class="form-field"><label>Page title</label><input type="text" id="resEdTitle" placeholder="Resources"/></div>
+    <div class="form-field"><label>Intro text</label><textarea id="resEdBody" rows="2"></textarea></div>
+    <div class="form-field"><label>Section heading</label><input type="text" id="resEdSeries" placeholder="Webinar series"/></div>
+    <p style="font-size:12px;font-weight:600;color:var(--text);margin:18px 0 8px;">Webinars <span style="font-weight:400;color:var(--text3);">— shown in this order. Leave the YouTube link empty for a webinar that hasn't happened yet; it will show as "Upcoming".</span></p>
+    <div id="resEdRows"></div>
+    <button class="btn" onclick="addResourcesEditorRow()"><i class="ti ti-plus"></i> Add webinar</button>
+    <div class="form-footer">
+      <button class="btn" onclick="closeResourcesEditor()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveResourcesEditor()"><i class="ti ti-check"></i> Save</button>
+    </div>
   </div>
 </div>
 
@@ -3681,6 +3776,7 @@ onAuthStateChanged(auth, async user=>{
     if(btn) btn.style.display=isAdmin?'flex':'none';
   });
   renderContactView();
+  if(document.getElementById('pageResources')?.classList.contains('active')) renderResourcesPage();
   if(isMainAdmin) refreshReviewBadge();
   if(isAdmin){ refreshFeedbackBadge(); refreshContactsBadge(); (dataLoadedPromise||Promise.resolve()).then(refreshRelatedBadge); }
   // First admin visit after this update (or after the bundle went missing): build it.
@@ -3790,6 +3886,11 @@ window.showPage=function(p,extra){
     document.body.dataset.aboutSubpage=sub;
     showAboutSub(sub);
     renderHeaderNav();
+  }
+  else if(p==='resources'){
+    document.getElementById('pageResources').classList.add('active');
+    document.querySelectorAll('.nav-item[data-page="resources"]').forEach(el=>el.classList.add('active'));
+    renderResourcesPage();
   }
   else if(p==='contact'){ document.getElementById('pageContact').classList.add('active'); document.querySelectorAll('.nav-item[data-page="contact"]').forEach(el=>el.classList.add('active')); renderContactView(); }
 };
@@ -4767,6 +4868,215 @@ window.saveTopicsHeroContent=async function(){
 };
 
 /* ══════════════════════════════════════
+   RESOURCES PAGE — webinar series
+   Stored in siteContent/webinars as
+     {title, body, seriesTitle, items:[{title,date,desc,video,register}]}
+   `video` = YouTube ID (any pasted YouTube link is reduced to the ID).
+   `register` = optional Zoom/registration link for an upcoming webinar.
+   A webinar with a video shows as "Recording available"; without one it
+   shows as "Upcoming". Admin edits write straight through (display-only
+   content, same as the Topics header and nav order).
+══════════════════════════════════════ */
+const RES_DEFAULT={
+  title:'Resources',
+  body:'Watch our SignBiz webinars on business and finance in ASL. Recordings are added here after each session.',
+  seriesTitle:'Webinar series',
+  items:[
+    {title:'Webinar 1', date:'', desc:'', video:'', register:''},
+    {title:'Webinar 2', date:'', desc:'', video:'', register:''},
+    {title:'Webinar 3', date:'', desc:'', video:'', register:''}
+  ]
+};
+let RES_CONTENT=JSON.parse(JSON.stringify(RES_DEFAULT));
+
+// Only plain http(s) links are allowed into an href — blocks javascript: etc.
+function safeHttpUrl(u){
+  const s=String(u||'').trim(); if(!s) return '';
+  try{ const x=new URL(/^https?:\/\//i.test(s)?s:'https://'+s); return (x.protocol==='https:'||x.protocol==='http:')?x.href:''; }
+  catch(e){ return ''; }
+}
+function cleanResItem(it){
+  it=it||{};
+  return {
+    title:String(it.title||'').trim().slice(0,200),
+    date:String(it.date||'').trim().slice(0,120),
+    desc:String(it.desc||'').trim().slice(0,2000),
+    video:extractYtId(it.video||''),
+    register:safeHttpUrl(it.register||'')
+  };
+}
+
+async function loadResourcesContent(){
+  try{
+    const snap=await getSiteDoc('webinars');
+    if(snap.exists()){
+      const d=snap.data()||{};
+      RES_CONTENT={
+        title:d.title||RES_DEFAULT.title,
+        body:typeof d.body==='string'?d.body:RES_DEFAULT.body,
+        seriesTitle:d.seriesTitle||RES_DEFAULT.seriesTitle,
+        items:Array.isArray(d.items)?d.items.map(cleanResItem):RES_DEFAULT.items.map(cleanResItem)
+      };
+    }
+  }catch(err){ console.error('loadResourcesContent failed:',err); }
+}
+
+window.renderResourcesPage=function(){
+  const c=RES_CONTENT;
+  const editBtn=document.getElementById('resEditBtn');
+  if(editBtn) editBtn.style.display=isAdmin?'flex':'none';
+  document.getElementById('resHeroTitle').textContent=c.title||'Resources';
+  document.getElementById('resHeroBody').textContent=c.body||'';
+  document.getElementById('resSeriesTitle').textContent=c.seriesTitle||'Webinar series';
+  const items=c.items||[];
+  const total=items.length, done=items.filter(it=>YT_ID_RE.test(it.video)).length;
+  document.getElementById('resSeriesSub').textContent = total
+    ? `${total} webinar${total===1?'':'s'} · ${done} recording${done===1?'':'s'} available`
+    : '';
+  document.getElementById('resProgress').innerHTML = total>1
+    ? `<div class="res-progress-dots" aria-hidden="true">${items.map(it=>`<span class="res-progress-dot${YT_ID_RE.test(it.video)?' done':''}"></span>`).join('')}</div><span>${done} of ${total}</span>`
+    : '';
+  const grid=document.getElementById('resGrid');
+  if(!total){ grid.innerHTML='<div class="res-empty">No webinars yet — check back soon.</div>'; return; }
+  grid.innerHTML=items.map((it,i)=>{
+    const n=i+1;
+    const title=it.title||`Webinar ${n}`;
+    const hasVid=YT_ID_RE.test(it.video);
+    const reg=safeHttpUrl(it.register);
+    const media = hasVid
+      ? `<div class="res-media" id="resMedia_${i}">
+           <button class="res-thumb" type="button" onclick="playResVideo(${i})" aria-label="Play recording: ${esc(title)}">
+             <img src="https://img.youtube.com/vi/${it.video}/hqdefault.jpg" alt="" loading="lazy"/>
+             <span class="res-play"><i class="ti ti-player-play-filled"></i></span>
+           </button>
+           <span class="res-num">Webinar ${n}</span>
+         </div>`
+      : `<div class="res-media"><div class="res-upcoming">
+           <span class="res-num">Webinar ${n}</span>
+           <i class="ti ti-calendar-event"></i>
+           <div class="res-upcoming-big">Coming soon</div>
+           <div class="res-upcoming-small">${esc(it.date||'Date to be announced')}</div>
+         </div></div>`;
+    const pill = hasVid
+      ? `<span class="res-pill rec"><i class="ti ti-circle-check"></i> Recording available</span>`
+      : `<span class="res-pill soon"><i class="ti ti-clock"></i> Upcoming</span>`;
+    const meta = (hasVid && it.date) ? `<div class="res-meta"><i class="ti ti-calendar"></i> ${esc(it.date)}</div>` : '';
+    const actions=[];
+    if(hasVid) actions.push(`<a class="res-link" href="https://www.youtube.com/watch?v=${it.video}" target="_blank" rel="noopener noreferrer"><i class="ti ti-brand-youtube"></i> Watch on YouTube</a>`);
+    if(!hasVid && reg) actions.push(`<a class="res-link primary" href="${esc(reg)}" target="_blank" rel="noopener noreferrer"><i class="ti ti-video"></i> Register on Zoom</a>`);
+    return `<article class="res-card">
+      ${media}
+      <div class="res-body">
+        ${pill}
+        <h3 class="res-title">${esc(title)}</h3>
+        ${meta}
+        ${it.desc?`<p class="res-desc">${esc(it.desc)}</p>`:''}
+        ${actions.length?`<div class="res-actions">${actions.join('')}</div>`:''}
+      </div>
+    </article>`;
+  }).join('');
+};
+
+// Thumbnail first, real player only on click (keeps the page fast — no
+// YouTube iframes load until someone actually wants to watch).
+window.playResVideo=function(i){
+  const it=RES_CONTENT.items[i]; if(!it) return;
+  const id=safeYtId(it.video); if(!YT_ID_RE.test(id)) return;
+  const box=document.getElementById('resMedia_'+i); if(!box) return;
+  box.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&cc_load_policy=1" title="${esc(it.title||'Webinar recording')}" allow="autoplay;encrypted-media;picture-in-picture;fullscreen" allowfullscreen></iframe>`;
+};
+
+/* ── Admin editor ── */
+let resEdItems=[];
+function resEdCollect(){
+  return resEdItems.map((_,i)=>({
+    title:document.getElementById('resEdT_'+i)?.value||'',
+    date:document.getElementById('resEdD_'+i)?.value||'',
+    desc:document.getElementById('resEdS_'+i)?.value||'',
+    video:document.getElementById('resEdV_'+i)?.value||'',
+    register:document.getElementById('resEdR_'+i)?.value||''
+  }));
+}
+function resEdRender(){
+  const wrap=document.getElementById('resEdRows');
+  wrap.innerHTML=resEdItems.map((it,i)=>`
+    <div class="res-ed-row">
+      <div class="res-ed-row-head"><span>Webinar ${i+1}</span>
+        <span class="row-btns">
+          <button class="row-btn" title="Move up" ${i===0?'disabled':''} onclick="moveResourcesEditorRow(${i},-1)"><i class="ti ti-arrow-up"></i></button>
+          <button class="row-btn" title="Move down" ${i===resEdItems.length-1?'disabled':''} onclick="moveResourcesEditorRow(${i},1)"><i class="ti ti-arrow-down"></i></button>
+          <button class="row-btn del" title="Remove" onclick="removeResourcesEditorRow(${i})"><i class="ti ti-trash"></i></button>
+        </span>
+      </div>
+      <div class="res-ed-two">
+        <div class="form-field"><label>Title</label><input type="text" id="resEdT_${i}" value="${esc(it.title)}" placeholder="e.g. Understanding Credit Scores"/></div>
+        <div class="form-field"><label>Date</label><input type="text" id="resEdD_${i}" value="${esc(it.date)}" placeholder="e.g. January 22, 2027 · 7 PM ET"/></div>
+      </div>
+      <div class="form-field"><label>Short description</label><textarea id="resEdS_${i}" rows="2">${esc(it.desc)}</textarea></div>
+      <div class="res-ed-two">
+        <div class="form-field"><label><i class="ti ti-brand-youtube" style="color:#FF0000;"></i> YouTube recording link</label><input type="text" id="resEdV_${i}" value="${esc(it.video?('https://youtu.be/'+it.video):'')}" placeholder="Paste after the webinar" oninput="resEdCheckVideo(${i})"/><div class="res-ed-hint" id="resEdVh_${i}"></div></div>
+        <div class="form-field"><label><i class="ti ti-video"></i> Zoom registration link (optional)</label><input type="text" id="resEdR_${i}" value="${esc(it.register)}" placeholder="Shown only before the recording is up"/></div>
+      </div>
+    </div>`).join('') || '<p style="font-size:12px;color:var(--text3);margin-bottom:10px;">No webinars. Click “Add webinar”.</p>';
+  resEdItems.forEach((_,i)=>resEdCheckVideo(i));
+}
+window.resEdCheckVideo=function(i){
+  const v=(document.getElementById('resEdV_'+i)?.value||'').trim();
+  const h=document.getElementById('resEdVh_'+i); if(!h) return;
+  if(!v){ h.className='res-ed-hint'; h.textContent='Empty → shows as “Upcoming”.'; return; }
+  const ok=YT_ID_RE.test(extractYtId(v));
+  h.className='res-ed-hint '+(ok?'ok':'bad');
+  h.textContent= ok ? '✓ Valid YouTube link' : 'Not a valid YouTube link';
+};
+window.openResourcesEditor=function(){
+  if(!isAdmin) return;
+  document.getElementById('resEdTitle').value=RES_CONTENT.title||'';
+  document.getElementById('resEdBody').value=RES_CONTENT.body||'';
+  document.getElementById('resEdSeries').value=RES_CONTENT.seriesTitle||'';
+  resEdItems=(RES_CONTENT.items||[]).map(it=>({...it}));
+  resEdRender();
+  document.getElementById('resEditorModal').classList.add('show');
+};
+window.closeResourcesEditor=function(){ document.getElementById('resEditorModal').classList.remove('show'); };
+window.addResourcesEditorRow=function(){
+  resEdItems=resEdCollect().map(cleanResItemLoose);
+  resEdItems.push({title:`Webinar ${resEdItems.length+1}`,date:'',desc:'',video:'',register:''});
+  resEdRender();
+};
+window.removeResourcesEditorRow=function(i){
+  resEdItems=resEdCollect().map(cleanResItemLoose);
+  resEdItems.splice(i,1); resEdRender();
+};
+window.moveResourcesEditorRow=function(i,dir){
+  resEdItems=resEdCollect().map(cleanResItemLoose);
+  const j=i+dir; if(j<0||j>=resEdItems.length) return;
+  [resEdItems[i],resEdItems[j]]=[resEdItems[j],resEdItems[i]]; resEdRender();
+};
+// While editing, keep what was typed (even an invalid link) so nothing is lost on re-render.
+function cleanResItemLoose(it){ return {...it, video:extractYtId(it.video)||String(it.video||'').trim()}; }
+window.saveResourcesEditor=async function(){
+  const raw=resEdCollect();
+  const bad=raw.findIndex(it=>String(it.video||'').trim() && !YT_ID_RE.test(extractYtId(it.video)));
+  if(bad!==-1){ showToast(`⚠ Webinar ${bad+1}: the YouTube link isn't valid.`); return; }
+  const badReg=raw.findIndex(it=>String(it.register||'').trim() && !safeHttpUrl(it.register));
+  if(badReg!==-1){ showToast(`⚠ Webinar ${badReg+1}: the Zoom link isn't a valid web address.`); return; }
+  const data={
+    title:document.getElementById('resEdTitle').value.trim()||RES_DEFAULT.title,
+    body:document.getElementById('resEdBody').value.trim(),
+    seriesTitle:document.getElementById('resEdSeries').value.trim()||RES_DEFAULT.seriesTitle,
+    items:raw.map(cleanResItem)
+  };
+  showSaving(true);
+  try{ await setDoc(doc(db,'siteContent','webinars'),data); siteContentChanged(); }
+  catch(err){ console.error('saveResourcesEditor failed:',err); showToast('⚠ Could not save ('+(err&&err.code?err.code:'error')+').'); showSaving(false); return; }
+  showSaving(false);
+  RES_CONTENT=data;
+  closeResourcesEditor();
+  renderResourcesPage();
+  showToast('Resources page updated');
+};
+
+/* ══════════════════════════════════════
    TOP NAV BAR — admin-configurable order + optional custom-category items
    Independent from the Topics-landing-page card system (separate switch:
    showInNav vs showOnLanding). Order lives in siteContent/navOrder as a
@@ -4777,6 +5087,7 @@ window.saveTopicsHeroContent=async function(){
 const NAV_FIXED_DEFS={
   topics:  {label:'Topics',     page:'topics'},
   dict:    {label:'Dictionary', page:'dict'},
+  resources:{label:'Resources', page:'resources'},
   aboutus: {label:'About us',   page:'aboutus', hasDropdown:true}
   // 'contact' removed as a standalone top-level nav item — Contact already
   // lives as a tab inside the "About us" dropdown, so a separate top-level
@@ -4785,7 +5096,7 @@ const NAV_FIXED_DEFS={
 };
 // Keep legacy 'about' key in saved navOrder working by aliasing it
 const NAV_KEY_ALIAS={'about':'aboutus'};
-let NAV_ORDER=[ {type:'fixed',key:'topics'}, {type:'fixed',key:'dict'}, {type:'fixed',key:'aboutus'} ];
+let NAV_ORDER=[ {type:'fixed',key:'topics'}, {type:'fixed',key:'dict'}, {type:'fixed',key:'resources'}, {type:'fixed',key:'aboutus'} ];
 let navManageMode=false;
 let activeCatOptFieldId=null; // which custom category's options page is currently shown, if any
 let DICT_CONTEXT=null; // {title, backLabel, backAction} when Dictionary was entered via a Topic/category-option card; null = plain "All signs" view, no Back button
@@ -4807,7 +5118,12 @@ async function loadNavOrder(){
       const mergedKeys=new Set(migrated.filter(e=>e.type==='fixed').map(e=>e.key));
       const merged=[...migrated];
       Object.keys(NAV_FIXED_DEFS).forEach(key=>{
-        if(!mergedKeys.has(key)) merged.push({type:'fixed',key});
+        if(mergedKeys.has(key)) return;
+        // New 'resources' item: slot it in right before "About us" so it
+        // lands in a sensible spot for sites whose order was saved earlier.
+        const aboutIdx = key==='resources' ? merged.findIndex(e=>e.type==='fixed'&&e.key==='aboutus') : -1;
+        if(aboutIdx!==-1) merged.splice(aboutIdx,0,{type:'fixed',key});
+        else merged.push({type:'fixed',key});
       });
       NAV_ORDER=merged;
     }
@@ -4843,7 +5159,7 @@ window.renderHeaderNav=function(){
   if(mgBtn) mgBtn.innerHTML=navManageMode?'<i class="ti ti-check"></i> Done':'<i class="ti ti-arrows-move"></i> Manage nav';
 
   const currentActive = document.querySelector('.page.active')?.id;
-  const activePage = (currentActive==='pageTopics'||currentActive==='pageCategoryOptions') ? 'topics' : currentActive==='pageDict'?'dict' : (currentActive==='pageAboutUs'||currentActive==='pageContact')?'aboutus' : '';
+  const activePage = (currentActive==='pageTopics'||currentActive==='pageCategoryOptions') ? 'topics' : currentActive==='pageDict'?'dict' : currentActive==='pageResources'?'resources' : (currentActive==='pageAboutUs'||currentActive==='pageContact')?'aboutus' : '';
   const activeSubPage = document.body.dataset.aboutSubpage||'';
   const activeFieldId = currentActive==='pageCategoryOptions' ? activeCatOptFieldId : null;
 
@@ -9256,7 +9572,7 @@ async function init(){
   // One read for all About/Contact/nav content (publicSnapshot/site); each loader
   // below then reads from that bundle, or straight from siteContent if it's missing.
   siteSnapshotLoaded = loadSiteSnapshot();
-  const siteContentPromise = siteSnapshotLoaded.then(()=>Promise.all([loadAboutContent(), loadContactContent(), loadTopicsHeroContent(), loadNavOrder()]));
+  const siteContentPromise = siteSnapshotLoaded.then(()=>Promise.all([loadAboutContent(), loadContactContent(), loadTopicsHeroContent(), loadNavOrder(), loadResourcesContent()]));
   try{ await dataLoadedPromise; }
   catch(e){ console.error(e); showToast('⚠ Firebase connection error. Check your config and Firestore rules.'); }
   try{ await siteContentPromise; }
