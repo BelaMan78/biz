@@ -800,7 +800,13 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 .res-pill.soon{background:var(--vexample-light);color:var(--vexample);}
 .res-title{font-size:16px;font-weight:600;line-height:1.35;color:var(--text);}
 .res-meta{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
-.res-desc{font-size:13px;color:var(--text2);line-height:1.6;white-space:pre-wrap;}
+.res-desc{font-size:13px;color:var(--text2);line-height:1.6;white-space:pre-wrap;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;}
+.res-desc.open{display:block;-webkit-line-clamp:unset;line-clamp:unset;overflow:visible;}
+.res-more{display:none;align-self:flex-start;align-items:center;gap:3px;background:none;border:0;padding:0;font-size:12px;font-weight:600;color:var(--accent);cursor:pointer;}
+.res-more.show{display:inline-flex;}
+.res-more:hover{text-decoration:underline;}
+.res-more i{font-size:14px;transition:transform .15s;}
+.res-more[aria-expanded="true"] i{transform:rotate(180deg);}
 .res-actions{margin-top:auto;padding-top:6px;display:flex;gap:8px;flex-wrap:wrap;}
 .res-link{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;padding:7px 14px;border-radius:var(--r-md);text-decoration:none;border:0.5px solid var(--border2);color:var(--text);background:transparent;}
 .res-link:hover{background:var(--bg2);}
@@ -819,6 +825,45 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 .res-ed-hint{font-size:11px;color:var(--text3);margin-top:4px;}
 .res-ed-hint.ok{color:var(--success);}
 .res-ed-hint.bad{color:var(--danger);}
+/* tabs + news */
+.res-tabs{display:flex;justify-content:center;gap:8px;margin-bottom:28px;flex-wrap:wrap;}
+.res-tabs .aboutus-tab{display:inline-flex;align-items:center;gap:6px;}
+.news-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;}
+.news-card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--r-lg);overflow:hidden;display:flex;flex-direction:column;text-decoration:none;color:inherit;transition:box-shadow .15s,transform .15s;}
+.news-card:hover{box-shadow:0 6px 22px rgba(0,0,0,0.10);transform:translateY(-2px);}
+.news-card:focus-visible{outline:3px solid var(--accent);outline-offset:2px;}
+.news-img{position:relative;aspect-ratio:1.91/1;background:var(--bg2);overflow:hidden;}
+.news-img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s;}
+.news-card:hover .news-img img:not(.contain){transform:scale(1.03);}
+.news-img img.contain{object-fit:contain;padding:22px 36px;background:#fff;}
+.news-img:has(img.contain){background:#fff;border-bottom:0.5px solid var(--border);}
+.news-img-fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--accent);background:linear-gradient(135deg,var(--accent-light) 0%,#f4f7fc 100%);font-size:12px;font-weight:600;}
+.news-img-fallback i{font-size:34px;opacity:.85;}
+.news-body{padding:14px 18px 18px;display:flex;flex-direction:column;gap:7px;flex:1;}
+.news-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--text3);}
+.news-source{font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.03em;font-size:11px;}
+.news-new{font-size:10px;font-weight:700;letter-spacing:.05em;padding:2px 7px;border-radius:20px;background:var(--danger);color:white;}
+.news-title{font-size:16px;font-weight:600;line-height:1.35;color:var(--text);}
+.news-desc{font-size:13px;color:var(--text2);line-height:1.6;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;}
+.news-read{margin-top:auto;padding-top:6px;font-size:13px;font-weight:600;color:var(--accent);display:inline-flex;align-items:center;gap:4px;}
+.news-card:hover .news-read{text-decoration:underline;}
+.news-ed-url{display:flex;gap:8px;}
+.news-ed-url input{flex:1;}
+.news-ed-url .btn{white-space:nowrap;display:inline-flex;align-items:center;gap:5px;}
+.news-ed-preview{display:flex;gap:12px;align-items:flex-start;background:var(--bg);border:0.5px solid var(--border);border-radius:var(--r-md);padding:10px;margin-bottom:14px;}
+.news-ed-preview .thumb{width:120px;aspect-ratio:1.91/1;border-radius:var(--r-sm);background:var(--accent-light);flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:22px;}
+.news-ed-preview .thumb img{width:100%;height:100%;object-fit:cover;}
+.news-ed-preview .thumb img.contain{object-fit:contain;background:#fff;padding:6px;}
+.news-ed-preview .txt{font-size:12px;color:var(--text2);min-width:0;}
+.news-ed-preview .txt b{display:block;font-size:13px;color:var(--text);margin-bottom:2px;}
+.news-ed-status{font-size:11px;margin-top:4px;color:var(--text3);}
+.news-ed-status.ok{color:var(--success);} .news-ed-status.bad{color:var(--danger);}
+#newsEditorModal textarea{font-family:inherit;}
+@media (max-width:768px){
+  .news-grid{grid-template-columns:1fr;gap:16px;}
+  .news-ed-url{flex-direction:column;}
+  .news-ed-preview .thumb{width:90px;}
+}
 @media (max-width:768px){
   .res-wrap{padding:24px 14px 40px;}
   .res-grid{grid-template-columns:1fr;gap:16px;}
@@ -1140,26 +1185,42 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
      add a recording link or a new webinar). ══ -->
 <div class="page" id="pageResources">
   <div class="res-wrap">
-    <div class="topics-hero">
-      <button class="btn topics-hero-edit-btn" id="resEditBtn" style="display:none;" onclick="openResourcesEditor()"><i class="ti ti-edit"></i> Edit</button>
-      <h1 id="resHeroTitle">Resources</h1>
-      <p id="resHeroBody"></p>
+    <div class="res-tabs" role="tablist">
+      <button class="aboutus-tab" id="resTab_webinars" role="tab" onclick="showResSub('webinars')"><i class="ti ti-device-tv"></i> Webinars</button>
+      <button class="aboutus-tab" id="resTab_news" role="tab" onclick="showResSub('news')"><i class="ti ti-news"></i> News</button>
     </div>
-    <div class="res-section-head">
-      <div>
-        <div class="res-section-title"><i class="ti ti-device-tv"></i><span id="resSeriesTitle">Webinar series</span></div>
-        <div class="res-section-sub" id="resSeriesSub"></div>
+
+    <div id="resPanel_webinars">
+      <div class="topics-hero">
+        <button class="btn topics-hero-edit-btn" id="resEditBtn" style="display:none;" onclick="openResourcesEditor()"><i class="ti ti-edit"></i> Edit</button>
+        <h1 id="resHeroTitle">Webinars</h1>
+        <p id="resHeroBody"></p>
       </div>
-      <div class="res-progress" id="resProgress"></div>
+      <div class="res-section-head">
+        <div>
+          <div class="res-section-title"><i class="ti ti-device-tv"></i><span id="resSeriesTitle">Webinar series</span></div>
+          <div class="res-section-sub" id="resSeriesSub"></div>
+        </div>
+        <div class="res-progress" id="resProgress"></div>
+      </div>
+      <div class="res-grid" id="resGrid"></div>
     </div>
-    <div class="res-grid" id="resGrid"></div>
+
+    <div id="resPanel_news" style="display:none;">
+      <div class="topics-hero">
+        <button class="btn topics-hero-edit-btn" id="newsEditBtn" style="display:none;" onclick="openNewsEditor()"><i class="ti ti-edit"></i> Edit</button>
+        <h1 id="newsHeroTitle">News</h1>
+        <p id="newsHeroBody"></p>
+      </div>
+      <div class="news-grid" id="newsGrid"></div>
+    </div>
   </div>
 </div>
 
 <div class="modal-overlay" id="resEditorModal">
   <div class="modal-box" style="width:min(760px,94vw);">
-    <div class="modal-title"><span>Edit Resources page</span><i class="ti ti-x modal-close-x" onclick="closeResourcesEditor()"></i></div>
-    <div class="form-field"><label>Page title</label><input type="text" id="resEdTitle" placeholder="Resources"/></div>
+    <div class="modal-title"><span>Edit Webinars</span><i class="ti ti-x modal-close-x" onclick="closeResourcesEditor()"></i></div>
+    <div class="form-field"><label>Page title</label><input type="text" id="resEdTitle" placeholder="Webinars"/></div>
     <div class="form-field"><label>Intro text</label><textarea id="resEdBody" rows="2"></textarea></div>
     <div class="form-field"><label>Section heading</label><input type="text" id="resEdSeries" placeholder="Webinar series"/></div>
     <p style="font-size:12px;font-weight:600;color:var(--text);margin:18px 0 8px;">Webinars <span style="font-weight:400;color:var(--text3);">— shown in this order. Leave the YouTube link empty for a webinar that hasn't happened yet; it will show as "Upcoming".</span></p>
@@ -1168,6 +1229,21 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
     <div class="form-footer">
       <button class="btn" onclick="closeResourcesEditor()">Cancel</button>
       <button class="btn btn-primary" onclick="saveResourcesEditor()"><i class="ti ti-check"></i> Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="newsEditorModal">
+  <div class="modal-box" style="width:min(760px,94vw);">
+    <div class="modal-title"><span>Edit News</span><i class="ti ti-x modal-close-x" onclick="closeNewsEditor()"></i></div>
+    <div class="form-field"><label>Page title</label><input type="text" id="newsEdTitle" placeholder="News"/></div>
+    <div class="form-field"><label>Intro text</label><textarea id="newsEdBody" rows="2"></textarea></div>
+    <p style="font-size:12px;font-weight:600;color:var(--text);margin:18px 0 8px;">News items <span style="font-weight:400;color:var(--text3);">— paste a link and the title, picture and summary are filled in automatically. You can change any of them.</span></p>
+    <button class="btn" style="margin-bottom:12px;" onclick="addNewsEditorRow()"><i class="ti ti-plus"></i> Add news link</button>
+    <div id="newsEdRows"></div>
+    <div class="form-footer">
+      <button class="btn" onclick="closeNewsEditor()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveNewsEditor()"><i class="ti ti-check"></i> Save</button>
     </div>
   </div>
 </div>
@@ -3776,7 +3852,7 @@ onAuthStateChanged(auth, async user=>{
     if(btn) btn.style.display=isAdmin?'flex':'none';
   });
   renderContactView();
-  if(document.getElementById('pageResources')?.classList.contains('active')) renderResourcesPage();
+  if(document.getElementById('pageResources')?.classList.contains('active')) showResSub(document.body.dataset.resSubpage||'webinars');
   if(isMainAdmin) refreshReviewBadge();
   if(isAdmin){ refreshFeedbackBadge(); refreshContactsBadge(); (dataLoadedPromise||Promise.resolve()).then(refreshRelatedBadge); }
   // First admin visit after this update (or after the bundle went missing): build it.
@@ -3889,8 +3965,7 @@ window.showPage=function(p,extra){
   }
   else if(p==='resources'){
     document.getElementById('pageResources').classList.add('active');
-    document.querySelectorAll('.nav-item[data-page="resources"]').forEach(el=>el.classList.add('active'));
-    renderResourcesPage();
+    showResSub(extra==='news'?'news':'webinars');
   }
   else if(p==='contact'){ document.getElementById('pageContact').classList.add('active'); document.querySelectorAll('.nav-item[data-page="contact"]').forEach(el=>el.classList.add('active')); renderContactView(); }
 };
@@ -4878,7 +4953,7 @@ window.saveTopicsHeroContent=async function(){
    content, same as the Topics header and nav order).
 ══════════════════════════════════════ */
 const RES_DEFAULT={
-  title:'Resources',
+  title:'Webinars',
   body:'Watch our SignBiz webinars on business and finance in ASL. Recordings are added here after each session.',
   seriesTitle:'Webinar series',
   items:[
@@ -4925,7 +5000,7 @@ window.renderResourcesPage=function(){
   const c=RES_CONTENT;
   const editBtn=document.getElementById('resEditBtn');
   if(editBtn) editBtn.style.display=isAdmin?'flex':'none';
-  document.getElementById('resHeroTitle').textContent=c.title||'Resources';
+  document.getElementById('resHeroTitle').textContent=c.title||'Webinars';
   document.getElementById('resHeroBody').textContent=c.body||'';
   document.getElementById('resSeriesTitle').textContent=c.seriesTitle||'Webinar series';
   const items=c.items||[];
@@ -4970,11 +5045,29 @@ window.renderResourcesPage=function(){
         ${pill}
         <h3 class="res-title">${esc(title)}</h3>
         ${meta}
-        ${it.desc?`<p class="res-desc">${esc(it.desc)}</p>`:''}
+        ${it.desc?`<p class="res-desc" id="resDesc_${i}">${esc(it.desc)}</p><button type="button" class="res-more" id="resMore_${i}" aria-expanded="false" aria-controls="resDesc_${i}" onclick="toggleResDesc(${i})"><span>Show more</span><i class="ti ti-chevron-down"></i></button>`:''}
         ${actions.length?`<div class="res-actions">${actions.join('')}</div>`:''}
       </div>
     </article>`;
   }).join('');
+  resMarkLongDescs();
+};
+// "Show more" only appears on descriptions that are actually cut off
+// (longer than 3 lines at the current card width).
+function resMarkLongDescs(){
+  document.querySelectorAll('#resGrid .res-desc').forEach(d=>{
+    const btn=document.getElementById(d.id.replace('resDesc_','resMore_')); if(!btn) return;
+    if(d.classList.contains('open')){ btn.classList.add('show'); return; }
+    btn.classList.toggle('show', d.scrollHeight > d.clientHeight+2);
+  });
+}
+window.addEventListener('resize',()=>{ if(document.getElementById('pageResources')?.classList.contains('active')) resMarkLongDescs(); });
+window.toggleResDesc=function(i){
+  const d=document.getElementById('resDesc_'+i), b=document.getElementById('resMore_'+i); if(!d||!b) return;
+  const open=!d.classList.contains('open');
+  d.classList.toggle('open',open);
+  b.setAttribute('aria-expanded',open?'true':'false');
+  b.querySelector('span').textContent=open?'Show less':'Show more';
 };
 
 // Thumbnail first, real player only on click (keeps the page fast — no
@@ -5012,7 +5105,7 @@ function resEdRender(){
         <div class="form-field"><label>Title</label><input type="text" id="resEdT_${i}" value="${esc(it.title)}" placeholder="e.g. Understanding Credit Scores"/></div>
         <div class="form-field"><label>Date</label><input type="text" id="resEdD_${i}" value="${esc(it.date)}" placeholder="e.g. January 22, 2027 · 7 PM ET"/></div>
       </div>
-      <div class="form-field"><label>Short description</label><textarea id="resEdS_${i}" rows="2">${esc(it.desc)}</textarea></div>
+      <div class="form-field"><label>Description <span style="font-weight:400;color:var(--text3);">— first 3 lines show on the card; longer text gets a “Show more” toggle</span></label><textarea id="resEdS_${i}" rows="4">${esc(it.desc)}</textarea></div>
       <div class="res-ed-two">
         <div class="form-field"><label><i class="ti ti-brand-youtube" style="color:#FF0000;"></i> YouTube recording link</label><input type="text" id="resEdV_${i}" value="${esc(it.video?('https://youtu.be/'+it.video):'')}" placeholder="Paste after the webinar" oninput="resEdCheckVideo(${i})"/><div class="res-ed-hint" id="resEdVh_${i}"></div></div>
         <div class="form-field"><label><i class="ti ti-video"></i> Zoom registration link (optional)</label><input type="text" id="resEdR_${i}" value="${esc(it.register)}" placeholder="Shown only before the recording is up"/></div>
@@ -5073,7 +5166,260 @@ window.saveResourcesEditor=async function(){
   RES_CONTENT=data;
   closeResourcesEditor();
   renderResourcesPage();
-  showToast('Resources page updated');
+  showToast('Webinars updated');
+};
+
+/* ── Resources sub-pages (Webinars / News) ── */
+const RES_SUBPAGES=[{key:'webinars',label:'Webinars'},{key:'news',label:'News'}];
+window.showResSub=function(sub){
+  if(!RES_SUBPAGES.some(x=>x.key===sub)) sub='webinars';
+  document.body.dataset.resSubpage=sub;
+  RES_SUBPAGES.forEach(x=>{
+    const panel=document.getElementById('resPanel_'+x.key), tab=document.getElementById('resTab_'+x.key);
+    if(panel) panel.style.display = x.key===sub ? '' : 'none';
+    if(tab){ tab.classList.toggle('active',x.key===sub); tab.setAttribute('aria-selected',x.key===sub?'true':'false'); }
+  });
+  if(sub==='news') renderNewsPage(); else renderResourcesPage();
+  renderHeaderNav();
+};
+
+/* ══════════════════════════════════════
+   NEWS — a list of links to outside news stories.
+   Stored in siteContent/news as
+     {title, body, items:[{url,title,desc,image,source,date}]}
+   Admins just paste a link: the title / picture / summary are looked up
+   ONCE in the editor (microlink.io, a free link-preview service — browsers
+   can't read other sites' pages directly) and saved with the item, so
+   visitors never call that service. date = YYYY-MM-DD (optional); items
+   from the last 30 days get a "NEW" badge. Shown in the order saved.
+══════════════════════════════════════ */
+// Shown until an admin saves the News page for the first time.
+const NEWS_DEFAULT={ title:'News', body:'Stories and announcements about SignBiz and our work.', items:[
+  {url:'https://gallaudet.edu/accounting/professor-wants-to-see-deaf-people-thrive-in-work-and-with-money-not-just-survive/',
+   title:'Professor wants to see deaf people thrive in work and with money, not just survive',
+   desc:'Lecturer Yauheni Koraneu talks about teaching money skills to deaf high schoolers in ASL, building a glossary of more than 800 signs, and his research on how employers can support deaf workers.',
+   image:'https://gallaudet.edu/wp-content/uploads/2022/08/GUHomecoming2022_WebImage_Bkgd.png',
+   source:'Gallaudet University', date:'2026-09-21'},
+  {url:'https://gallaudet.edu/business/grant-aims-to-improve-financial-literacy-for-deaf-high-schoolers-with-asl-first-approach/',
+   title:'Grant aims to improve financial literacy for Deaf high schoolers with ASL-first approach',
+   desc:'A $246,234 grant from the National Endowment for Financial Education funds an ASL financial literacy video glossary and classroom materials for Deaf high school students.',
+   image:'https://gallaudet.edu/wp-content/uploads/2026/03/Gallaudet-Grant-NationalEndowmentForFinancialEducation-March-2026-FeaturedImage.jpg',
+   source:'Gallaudet University', date:'2026-03-25'},
+  {url:'https://www.nefe.org/news/2026/01/five-financial-education-research-projects-funded.aspx',
+   title:'$600,000 awarded for 5 financial education research projects',
+   desc:'NEFE funded five financial education research projects, including Gallaudet’s study of an ASL-first bilingual approach to teaching Deaf high school students about money.',
+   image:'https://www.nefe.org/_global/images/logo-og-update.png', fit:'contain',
+   source:'NEFE', date:'2026-01-21'}
+] };
+const NEWS_DATE_RE=/^\d{4}-\d{2}-\d{2}$/;
+let NEWS_CONTENT={...NEWS_DEFAULT, items:NEWS_DEFAULT.items.map(x=>cleanNewsItem(x))};
+
+function cleanNewsItem(it){
+  it=it||{};
+  const url=safeHttpUrl(it.url);
+  let source=String(it.source||'').trim().slice(0,80);
+  if(!source && url){ try{ source=new URL(url).hostname.replace(/^www\./,''); }catch(e){} }
+  const date=String(it.date||'').trim();
+  return {
+    url,
+    title:String(it.title||'').trim().slice(0,300),
+    desc:String(it.desc||'').trim().slice(0,1000),
+    image:/^https:\/\//i.test(String(it.image||'').trim()) ? safeHttpUrl(it.image) : '',
+    source,
+    date:NEWS_DATE_RE.test(date)?date:'',
+    fit:it.fit==='contain'?'contain':''
+  };
+}
+function newsDateLabel(d){
+  if(!NEWS_DATE_RE.test(d||'')) return '';
+  const [y,m,dd]=d.split('-').map(Number);
+  return new Date(Date.UTC(y,m-1,dd)).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
+}
+function newsIsNew(d){
+  if(!NEWS_DATE_RE.test(d||'')) return false;
+  const [y,m,dd]=d.split('-').map(Number);
+  const age=Date.now()-Date.UTC(y,m-1,dd);
+  return age>=-86400000 && age<30*86400000;
+}
+
+async function loadNewsContent(){
+  try{
+    const snap=await getSiteDoc('news');
+    if(snap.exists()){
+      const d=snap.data()||{};
+      NEWS_CONTENT={
+        title:d.title||NEWS_DEFAULT.title,
+        body:typeof d.body==='string'?d.body:NEWS_DEFAULT.body,
+        items:Array.isArray(d.items)?d.items.map(cleanNewsItem).filter(x=>x.url):[]
+      };
+    }
+  }catch(err){ console.error('loadNewsContent failed:',err); }
+}
+
+window.renderNewsPage=function(){
+  const c=NEWS_CONTENT;
+  const editBtn=document.getElementById('newsEditBtn');
+  if(editBtn) editBtn.style.display=isAdmin?'flex':'none';
+  document.getElementById('newsHeroTitle').textContent=c.title||'News';
+  document.getElementById('newsHeroBody').textContent=c.body||'';
+  const grid=document.getElementById('newsGrid');
+  const items=(c.items||[]).filter(x=>x.url);
+  if(!items.length){ grid.innerHTML='<div class="res-empty" style="grid-column:1/-1;">No news yet — check back soon.</div>'; return; }
+  grid.innerHTML=items.map(it=>{
+    const title=it.title||it.url;
+    const fallback=`<div class="news-img-fallback"${it.image?' style="display:none;"':''}><i class="ti ti-news"></i>${esc(it.source||'')}</div>`;
+    const img = it.image
+      ? `<img src="${esc(it.image)}" alt="" loading="lazy" referrerpolicy="no-referrer"${it.fit==='contain'?' class="contain"':''} onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"/>`
+      : '';
+    const dateLbl=newsDateLabel(it.date);
+    return `<a class="news-card" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">
+      <div class="news-img">${img}${fallback}</div>
+      <div class="news-body">
+        <div class="news-meta">
+          ${it.source?`<span class="news-source">${esc(it.source)}</span>`:''}
+          ${it.source&&dateLbl?'<span>·</span>':''}
+          ${dateLbl?`<span>${esc(dateLbl)}</span>`:''}
+          ${newsIsNew(it.date)?'<span class="news-new">NEW</span>':''}
+        </div>
+        <h3 class="news-title">${esc(title)}</h3>
+        ${it.desc?`<p class="news-desc">${esc(it.desc)}</p>`:''}
+        <span class="news-read">Read more <i class="ti ti-arrow-up-right"></i></span>
+      </div>
+    </a>`;
+  }).join('');
+};
+
+/* ── News editor ── */
+let newsEdItems=[];
+async function fetchLinkPreview(url){
+  const res=await fetch('https://api.microlink.io/?url='+encodeURIComponent(url));
+  const j=await res.json();
+  if(!j || j.status!=='success' || !j.data) throw new Error('no preview');
+  const d=j.data;
+  const date=typeof d.date==='string' ? d.date.slice(0,10) : '';
+  return cleanNewsItem({
+    url,
+    title:d.title||'',
+    desc:d.description||'',
+    image:(d.image&&d.image.url)||'',
+    source:(d.publisher||'').replace(/\s*[|\-–—].*$/,'').trim(),
+    date
+  });
+}
+function newsEdCollect(){
+  return newsEdItems.map((old,i)=>({
+    url:document.getElementById('newsEdU_'+i)?.value||'',
+    title:document.getElementById('newsEdT_'+i)?.value||'',
+    desc:document.getElementById('newsEdS_'+i)?.value||'',
+    source:document.getElementById('newsEdSrc_'+i)?.value||'',
+    date:document.getElementById('newsEdD_'+i)?.value||'',
+    image:old.image||'',
+    fit:document.getElementById('newsEdF_'+i)?.checked?'contain':''
+  }));
+}
+function newsEdPreviewHtml(it){
+  const thumb = it.image ? `<img src="${esc(it.image)}" alt="" referrerpolicy="no-referrer"${it.fit==='contain'?' class="contain"':''} onerror="this.remove();"/>` : '';
+  return `<div class="thumb">${thumb||'<i class="ti ti-news"></i>'}</div>
+    <div class="txt"><b>${esc(it.title||'(no title yet)')}</b>${esc(it.source||'')}${it.image?` · <a href="#" onclick="event.preventDefault();removeNewsImage(this)">remove picture</a>`:''}</div>`;
+}
+function newsEdRender(){
+  const wrap=document.getElementById('newsEdRows');
+  wrap.innerHTML=newsEdItems.map((it,i)=>`
+    <div class="res-ed-row" data-i="${i}">
+      <div class="res-ed-row-head"><span>News ${i+1}</span>
+        <span class="row-btns">
+          <button class="row-btn" title="Move up" ${i===0?'disabled':''} onclick="moveNewsEditorRow(${i},-1)"><i class="ti ti-arrow-up"></i></button>
+          <button class="row-btn" title="Move down" ${i===newsEdItems.length-1?'disabled':''} onclick="moveNewsEditorRow(${i},1)"><i class="ti ti-arrow-down"></i></button>
+          <button class="row-btn del" title="Remove" onclick="removeNewsEditorRow(${i})"><i class="ti ti-trash"></i></button>
+        </span>
+      </div>
+      <div class="form-field"><label><i class="ti ti-link"></i> Link</label>
+        <div class="news-ed-url">
+          <input type="text" id="newsEdU_${i}" value="${esc(it.url)}" placeholder="Paste the news link here" onpaste="setTimeout(()=>newsEdFetch(${i},true),0)"/>
+          <button class="btn" type="button" onclick="newsEdFetch(${i},false)"><i class="ti ti-refresh"></i> Get preview</button>
+        </div>
+        <div class="news-ed-status" id="newsEdSt_${i}"></div>
+      </div>
+      <div class="news-ed-preview" id="newsEdPv_${i}">${newsEdPreviewHtml(it)}</div>
+      <div class="form-field"><label>Title</label><input type="text" id="newsEdT_${i}" value="${esc(it.title)}" oninput="newsEdRefreshPreview(${i})"/></div>
+      <div class="form-field"><label>Summary</label><textarea id="newsEdS_${i}" rows="3">${esc(it.desc)}</textarea></div>
+      <div class="res-ed-two">
+        <div class="form-field"><label>Source (shown above the title)</label><input type="text" id="newsEdSrc_${i}" value="${esc(it.source)}" placeholder="e.g. Gallaudet University" oninput="newsEdRefreshPreview(${i})"/></div>
+        <div class="form-field"><label>Date</label><input type="date" id="newsEdD_${i}" value="${esc(it.date)}"/></div>
+      </div>
+      ${it.image?`<label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text2);margin:-4px 0 12px;cursor:pointer;"><input type="checkbox" id="newsEdF_${i}" ${it.fit==='contain'?'checked':''} onchange="newsEdRefreshPreview(${i})"/> Show the whole picture (use this when the picture is a logo, so it isn’t cut off)</label>`:''}
+    </div>`).join('') || '<p style="font-size:12px;color:var(--text3);margin-bottom:10px;">No news yet. Click “Add news link”.</p>';
+}
+window.newsEdRefreshPreview=function(i){
+  const cur=newsEdCollect()[i]; if(!cur) return;
+  const pv=document.getElementById('newsEdPv_'+i); if(pv) pv.innerHTML=newsEdPreviewHtml(cur);
+};
+window.removeNewsImage=function(a){
+  const row=a.closest('.res-ed-row'); if(!row) return;
+  const i=Number(row.dataset.i); newsEdItems[i].image=''; newsEdRefreshPreview(i);
+};
+// onPaste=true: only auto-fill fields that are still empty (never overwrite
+// something the admin typed). The button always refreshes everything.
+window.newsEdFetch=async function(i,onPaste){
+  const urlEl=document.getElementById('newsEdU_'+i), st=document.getElementById('newsEdSt_'+i);
+  const url=safeHttpUrl(urlEl?.value);
+  if(!url){ if(!onPaste){ st.className='news-ed-status bad'; st.textContent='Paste a full link first (https://…).'; } return; }
+  urlEl.value=url;
+  st.className='news-ed-status'; st.textContent='Getting preview…';
+  try{
+    const pv=await fetchLinkPreview(url);
+    const cur=newsEdCollect()[i];
+    const pick=(k)=> (onPaste && cur[k]) ? cur[k] : (pv[k]||cur[k]);
+    newsEdItems=newsEdCollect();
+    const image=(onPaste&&cur.image)?cur.image:(pv.image||cur.image);
+    newsEdItems[i]={url, title:pick('title'), desc:pick('desc'), source:pick('source'), date:pick('date'), image, fit:/logo/i.test(image)?'contain':cur.fit};
+    newsEdRender();
+    const st2=document.getElementById('newsEdSt_'+i);
+    st2.className='news-ed-status ok'; st2.textContent='✓ Preview filled in — check it and edit anything you like.';
+  }catch(err){
+    console.warn('link preview failed:',err);
+    const cur=newsEdCollect()[i];
+    if(!cur.source){ try{ document.getElementById('newsEdSrc_'+i).value=new URL(url).hostname.replace(/^www\./,''); }catch(e){} }
+    st.className='news-ed-status bad'; st.textContent='Couldn’t get a preview for this link — please type the title and summary yourself.';
+  }
+};
+window.openNewsEditor=function(){
+  if(!isAdmin) return;
+  document.getElementById('newsEdTitle').value=NEWS_CONTENT.title||'';
+  document.getElementById('newsEdBody').value=NEWS_CONTENT.body||'';
+  newsEdItems=(NEWS_CONTENT.items||[]).map(it=>({...it}));
+  newsEdRender();
+  document.getElementById('newsEditorModal').classList.add('show');
+};
+window.closeNewsEditor=function(){ document.getElementById('newsEditorModal').classList.remove('show'); };
+window.addNewsEditorRow=function(){
+  newsEdItems=newsEdCollect();
+  newsEdItems.unshift({url:'',title:'',desc:'',source:'',date:new Date().toISOString().slice(0,10),image:''}); // newest on top
+  newsEdRender();
+  document.getElementById('newsEdU_0')?.focus();
+};
+window.removeNewsEditorRow=function(i){ newsEdItems=newsEdCollect(); newsEdItems.splice(i,1); newsEdRender(); };
+window.moveNewsEditorRow=function(i,dir){
+  newsEdItems=newsEdCollect(); const j=i+dir; if(j<0||j>=newsEdItems.length) return;
+  [newsEdItems[i],newsEdItems[j]]=[newsEdItems[j],newsEdItems[i]]; newsEdRender();
+};
+window.saveNewsEditor=async function(){
+  const raw=newsEdCollect();
+  const bad=raw.findIndex(it=>String(it.url||'').trim() && !safeHttpUrl(it.url));
+  if(bad!==-1){ showToast(`⚠ News ${bad+1}: the link isn't a valid web address.`); return; }
+  const data={
+    title:document.getElementById('newsEdTitle').value.trim()||NEWS_DEFAULT.title,
+    body:document.getElementById('newsEdBody').value.trim(),
+    items:raw.map(cleanNewsItem).filter(x=>x.url)   // rows left without a link are dropped
+  };
+  showSaving(true);
+  try{ await setDoc(doc(db,'siteContent','news'),data); siteContentChanged(); }
+  catch(err){ console.error('saveNewsEditor failed:',err); showToast('⚠ Could not save ('+(err&&err.code?err.code:'error')+').'); showSaving(false); return; }
+  showSaving(false);
+  NEWS_CONTENT=data;
+  closeNewsEditor();
+  renderNewsPage();
+  showToast('News updated');
 };
 
 /* ══════════════════════════════════════
@@ -5087,7 +5433,7 @@ window.saveResourcesEditor=async function(){
 const NAV_FIXED_DEFS={
   topics:  {label:'Topics',     page:'topics'},
   dict:    {label:'Dictionary', page:'dict'},
-  resources:{label:'Resources', page:'resources'},
+  resources:{label:'Resources', page:'resources', hasDropdown:true},
   aboutus: {label:'About us',   page:'aboutus', hasDropdown:true}
   // 'contact' removed as a standalone top-level nav item — Contact already
   // lives as a tab inside the "About us" dropdown, so a separate top-level
@@ -5167,6 +5513,29 @@ window.renderHeaderNav=function(){
   navRenderList().forEach(item=>{
     const el=document.createElement('div');
     const isItemActive = item.page===activePage && (item.type!=='custom' || item.fieldId===activeFieldId);
+    if(!navManageMode && item.key==='resources'){
+      const wrap=document.createElement('div');
+      wrap.className='nav-dropdown-wrap';
+      const navEl=document.createElement('div');
+      navEl.className='nav-item'+(isItemActive?' active':'');
+      navEl.dataset.page='resources';
+      navEl.textContent='Resources ▾';
+      navEl.onclick=()=>showPage('resources','webinars');
+      wrap.appendChild(navEl);
+      const menu=document.createElement('div');
+      menu.className='nav-dropdown-menu';
+      const curRes=document.body.dataset.resSubpage||'';
+      RES_SUBPAGES.forEach(sp=>{
+        const it=document.createElement('div');
+        it.className='nav-dropdown-item'+(isItemActive&&curRes===sp.key?' active':'');
+        it.textContent=sp.label;
+        it.onclick=(e)=>{ e.stopPropagation(); showPage('resources',sp.key); };
+        menu.appendChild(it);
+      });
+      wrap.appendChild(menu);
+      nav.appendChild(wrap);
+      return;
+    }
     if(!navManageMode && item.key==='aboutus'){
       // About us with dropdown
       const wrap=document.createElement('div');
@@ -9572,7 +9941,7 @@ async function init(){
   // One read for all About/Contact/nav content (publicSnapshot/site); each loader
   // below then reads from that bundle, or straight from siteContent if it's missing.
   siteSnapshotLoaded = loadSiteSnapshot();
-  const siteContentPromise = siteSnapshotLoaded.then(()=>Promise.all([loadAboutContent(), loadContactContent(), loadTopicsHeroContent(), loadNavOrder(), loadResourcesContent()]));
+  const siteContentPromise = siteSnapshotLoaded.then(()=>Promise.all([loadAboutContent(), loadContactContent(), loadTopicsHeroContent(), loadNavOrder(), loadResourcesContent(), loadNewsContent()]));
   try{ await dataLoadedPromise; }
   catch(e){ console.error(e); showToast('⚠ Firebase connection error. Check your config and Firestore rules.'); }
   try{ await siteContentPromise; }
