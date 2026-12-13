@@ -4009,7 +4009,30 @@ window.syncMobileSearch=function(val){
   renderMobileAcDropdown(val.trim());
 };
 
+/* ── Shareable link in the address bar ──
+   Opening a word sets the address to  /?sign=<word>  (e.g. /?sign=tax-audit, /?sign=accident-2);
+   opening that link later opens the same word. Older links with the internal id still work. */
+let _signUrlReady=false;
+function signSlug(w){
+  const s=String((w&&w.en)||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+    .replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+  return s || String((w&&w.id)||'');
+}
+function findWordBySignParam(v){
+  v=String(v||'');
+  return WORDS.find(x=>String(x.id)===v) || WORDS.find(x=>signSlug(x)===v.toLowerCase()) || null;
+}
+function setSignUrl(w){
+  if(!_signUrlReady) return;
+  try{
+    const u=new URL(location.href);
+    if(w) u.searchParams.set('sign', signSlug(w)); else u.searchParams.delete('sign');
+    const next=u.pathname+u.search+u.hash;
+    if(next!==location.pathname+location.search+location.hash) history.replaceState(history.state,'',next);
+  }catch(e){}
+}
 window.showPage=function(p,extra){
+  setSignUrl(null);
   if(p==='admin'&&!isAdmin){ showPage('login'); return; }
   closeMobileMenu();
   // Reset scroll position — otherwise navigating from something scrolled
@@ -6131,6 +6154,7 @@ window.selectWord=async function(id){
   const w=WORDS.find(x=>x.id===id); if(!w) return;
   if(isDraftEntry(w) && !isAdmin) return; // not ready for the public yet
   activeWord=w.id; activeVideoType='how'; activeVideoIndices={how:0, concept:0, example:0};
+  setSignUrl(w);
   renderWordListPage();
   renderDetail(w); // render immediately with whatever's cached (fast UI)
   document.getElementById('rightPanel')?.scrollTo(0,0);
@@ -6160,6 +6184,7 @@ window.showMobileWordList=function(){
 };
 window.backToWordList=function(){
   activeWord=null;
+  setSignUrl(null);
   showMobileWordList();
   renderWordListPage();
 };
@@ -10514,8 +10539,11 @@ async function init(){
   // Deep link from the static SEO pages (/sign/<slug>/ → "/?sign=<id>"): open that sign directly.
   try{
     const sid=new URLSearchParams(location.search).get('sign');
-    if(sid && /^[A-Za-z0-9_-]{1,200}$/.test(sid)){ showPage('dict'); await selectWord(sid); }
+    const sw=(sid && /^[A-Za-z0-9_-]{1,200}$/.test(sid)) ? findWordBySignParam(sid) : null;
+    if(sw){ showPage('dict'); _signUrlReady=true; await selectWord(sw.id); }
+    else if(sid){ _signUrlReady=true; setSignUrl(null); }
   }catch(e){ console.warn('deep link failed', e); }
+  _signUrlReady=true;
 }
 
 /* ══ SIGN DATA (ELAN annotation lookup) ══
