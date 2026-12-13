@@ -255,6 +255,13 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 .entry-es{font-size:15px;color:var(--text2);margin-bottom:12px;font-style:italic;}
 .entry-aliases{font-size:12px;color:var(--text3);margin:-6px 0 12px;line-height:1.5;}
 .entry-aliases span{font-weight:600;color:var(--text2);}
+.meaning-bar{margin:0 0 14px;padding:10px 12px;background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--r-md);}
+.meaning-bar-title{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:8px;}
+.meaning-bar-list{display:flex;flex-wrap:wrap;gap:6px;}
+.meaning-btn{font:inherit;font-size:13px;padding:6px 12px;border-radius:99px;border:1px solid var(--border2);background:var(--bg);color:var(--text);cursor:pointer;line-height:1.3;text-align:left;}
+.meaning-btn:hover{border-color:var(--accent2);}
+.meaning-btn.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+.meaning-btn .meaning-num{opacity:.7;margin-right:4px;}
 .entry-related{padding-top:14px;margin-top:14px;border-top:0.5px solid var(--border);}
 .entry-related-title{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:8px;display:flex;align-items:center;gap:5px;}
 .entry-related-list{display:flex;flex-wrap:wrap;gap:6px;}
@@ -1467,6 +1474,11 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
       <input type="text" id="fAliases" placeholder="e.g. high-yield bond, spending plan — separate with commas"/>
       <p class="yt-hint" style="margin-top:4px;">Searchable and shown under the title. Use this only when it's the <strong>same sign</strong>. If it's a different sign with a related meaning, link them in the <strong>Related Signs</strong> tab instead.</p>
     </div>
+    <div class="form-field">
+      <label>Meaning (for words with a number, e.g. ACCIDENT 2)</label>
+      <input type="text" id="fMeaning" maxlength="120" placeholder="e.g. Insurance &amp; Risk Management"/>
+      <p class="yt-hint" style="margin-top:4px;">Shown on the meaning buttons when ACCIDENT, ACCIDENT 2, ACCIDENT 3… are grouped together in the Dictionary and Topics. Leave empty if this word has only one sign. Not used in Financial Literacy Lessons.</p>
+    </div>
     <div id="fDynamicCategories"></div>
     <div class="form-grid">
       <div class="form-field">
@@ -1523,13 +1535,13 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
       <div class="dup-col new"><div class="dup-col-h">New video (just pasted)</div><div id="dupSignNew"></div></div>
       <div class="dup-col"><div class="dup-col-h">Existing sign — what's saved now</div><div id="dupSignOld"></div></div>
     </div>
-    <p class="dup-q"><b>Is this the same word, just signed a different way?</b><br/>
-      <b>Yes</b> moves the video you pasted into the existing sign as <b>Option 1</b> (shown first); the videos it already has move down to Option 2, 3…
-      Empty fields (Topic, Category, Chapter, Spanish) are filled in automatically. Nothing is saved until you press <b>Save sign</b>.<br/>
-      <b>No</b> keeps adding it as a separate new sign.</p>
-    <div class="form-footer">
-      <button class="btn" onclick="dupSignChoose(false)">No — add as a new sign</button>
-      <button class="btn btn-primary" onclick="dupSignChoose(true)"><i class="ti ti-check"></i> Yes — move video to existing sign</button>
+    <p class="dup-q"><b>Same meaning, signed a different way?</b> → the video you pasted is added to the existing sign as <b>Option 1</b> (its videos move down to Option 2, 3…). Empty fields are filled in automatically.<br/>
+      <b>A different meaning?</b> (e.g. ACCIDENT in insurance vs. in OSHA safety) → it becomes a new numbered sign such as <b id="dupNextName">ACCIDENT 4</b>, with its own Meaning, Explanation and Example. In the Dictionary and Topics it is shown under the same word with a meaning button; Financial Literacy Lessons lists it on its own.<br/>
+      Nothing is saved until you press <b>Save sign</b>.</p>
+    <div class="form-footer" style="flex-wrap:wrap;gap:8px;">
+      <button class="btn" onclick="dupSignChoose(false)">Not the same word — add separately</button>
+      <button class="btn" onclick="dupSignNewMeaning()"><i class="ti ti-list-numbers"></i> Different meaning — add as <span id="dupNextName2">ACCIDENT 4</span></button>
+      <button class="btn btn-primary" onclick="dupSignChoose(true)"><i class="ti ti-check"></i> Same meaning — add video to existing sign</button>
     </div>
   </div>
 </div>
@@ -1764,6 +1776,47 @@ function wordAliases(w){
 function aliasMatch(w,ql){ return ql ? (wordAliases(w).find(a=>foldText(a).includes(ql))||'') : ''; }
 function wordMatchesQuery(w,ql){
   return foldText(w.en).includes(ql) || foldText(w.es).includes(ql) || !!aliasMatch(w,ql);
+}
+
+/* ══ MEANING GROUPS ══
+   Words that have more than one sign for different meanings are stored as
+   separate signs named "ACCIDENT", "ACCIDENT 2", "ACCIDENT 3" … (each keeps its
+   own videos, categories, chapters, feedback). In the Dictionary and Topics they
+   are SHOWN as one word with a row of meaning buttons (labels come from each
+   sign's meaningLabel field). Nothing is merged in Firestore.
+   Financial Literacy Lessons (chapter cards) is deliberately left as before:
+   there each numbered sign is still listed on its own, exactly as assigned. */
+// Variant numbers are 2–9 ("ACCIDENT 2"); a name like "RULE OF 72" is never split.
+function meaningBase(en){ return String(en??'').trim().replace(/\s+[2-9]$/,''); }
+function meaningNum(en){ const m=/\s+([2-9])$/.exec(String(en??'').trim()); return m?Number(m[1]):1; }
+function meaningKey(w){ return termKey(meaningBase(w&&w.en)); }
+function meaningGroup(w){
+  if(!w) return [];
+  const k=meaningKey(w);
+  return visibleWords().filter(x=>meaningKey(x)===k).sort((a,b)=>meaningNum(a.en)-meaningNum(b.en));
+}
+function isLessonsContext(){
+  const ref=(typeof DICT_CONTEXT!=='undefined')&&DICT_CONTEXT&&DICT_CONTEXT.optionRef;
+  if(!ref) return false;
+  const cf=bus250BookField();
+  return !!cf && ref.fieldId===cf.id;
+}
+function groupingMeanings(){ return !isLessonsContext(); }
+// Collapse a list so each multi-meaning word appears once (first one in list order wins).
+function collapseMeanings(list){
+  const seen=new Set();
+  return list.filter(w=>{ const k=meaningKey(w); if(seen.has(k)) return false; seen.add(k); return true; });
+}
+function meaningLabel(w,i){
+  const l=String((w&&w.meaningLabel)||'').trim();
+  return l || ((currentLang==='es'?'Seña ':'Sign ')+i);
+}
+// Name to show for a word in grouped views: "ACCIDENT" instead of "ACCIDENT 2",
+// but only when it really has siblings (so "RULE OF 72" stays as it is).
+function groupedName(w){ return meaningGroup(w).length>1 ? meaningBase(w.en) : w.en; }
+function groupedEs(w){
+  if(w.es) return w.es;
+  const g=meaningGroup(w); return g.length>1 ? ((g.find(x=>x.es)||{}).es||'') : '';
 }
 function parseAliasInput(s){
   const seen=new Set();
@@ -5854,11 +5907,12 @@ function buildAcItems(q){
   if(!q || q.length<1) return [];
   const ql=foldText(q);
   const matches=visibleWords().filter(w=>wordMatchesQuery(w,ql));
-  return sortBySearchRank(matches,ql)
+  return collapseMeanings(sortBySearchRank(matches,ql))
     .slice(0,10)
     .map(w=>{
-      const showEs=currentLang==='es'&&w.es;
-      const it=showEs?{id:w.id,label:w.es,sub:w.en}:{id:w.id,label:w.en,sub:w.es||''};
+      const name=groupedName(w), es=groupedEs(w);
+      const showEs=currentLang==='es'&&es;
+      const it=showEs?{id:w.id,label:es,sub:name}:{id:w.id,label:name,sub:es||''};
       // If the hit came only from an alias, say so ("JUNK BOND · also called high-yield bond")
       // so it's clear why this entry showed up for what was typed.
       if(!foldText(w.en).includes(ql) && !foldText(w.es).includes(ql)){
@@ -5969,9 +6023,12 @@ window.doFilter=function(){
   });
   const searchQ=foldText((document.getElementById('globalSearch')?.value||'').trim());
   if(searchQ){ const ranked=sortBySearchRank(list,searchQ); list.length=0; list.push(...ranked); }
+  const grouped=groupingMeanings();
+  const shown=grouped?collapseMeanings(list):list;
+  const total=grouped?new Set(words.map(meaningKey)).size:words.length;
 
-  document.getElementById('resultCount').textContent=list.length===words.length?`${list.length} signs`:`${list.length} of ${words.length} signs`;
-  filteredWordList=list;
+  document.getElementById('resultCount').textContent=shown.length===total?`${shown.length} signs`:`${shown.length} of ${total} signs`;
+  filteredWordList=shown;
   wordListPage=1; // any new search/filter always starts back at page 1
   renderWordListPage();
   buildHsGrid(); // keep the AZ letter grid in sync with whatever's currently filtered (e.g. inside a Topic), not the whole dictionary
@@ -5994,11 +6051,15 @@ function renderWordListPage(){
   el.innerHTML=pageItems.map(w=>{
     const cats=Array.isArray(w.cat)?w.cat:(w.cat?[w.cat]:[]);
     const cc=cats[0]?colorFor(cats[0]):CAT_C._default;
-    const showEs=currentLang==='es'&&w.es;
-    const primary=showEs?w.es:w.en; // Spanish mode shows the translated word as primary — falls back to English if this sign has no translation yet
-    const sub=cats[0]||'';
+    const grouped=groupingMeanings();
+    const es=grouped?groupedEs(w):w.es;
+    const showEs=currentLang==='es'&&es;
+    const primary=showEs?es:(grouped?groupedName(w):w.en); // Spanish mode shows the translated word as primary — falls back to English if this sign has no translation yet
+    const nMeanings=grouped?meaningGroup(w).length:1;
+    const sub=(cats[0]||'')+(nMeanings>1?` · ${nMeanings} ${currentLang==='es'?'significados':'meanings'}`:'');
     const hands=Array.isArray(w.hand)?w.hand:(w.hand?[w.hand]:[]);
-    return `<div class="word-row${activeWord===w.id?' active':''}" onclick="selectWord(${jsStr(w.id)})">
+    const isActive=activeWord===w.id || (grouped && nMeanings>1 && meaningGroup(w).some(x=>x.id===activeWord));
+    return `<div class="word-row${isActive?' active':''}" onclick="selectWord(${jsStr(w.id)})">
       <span class="word-en">${esc(primary)}</span>
       <span class="word-sub">${esc(sub)}</span>
       <span class="pill" style="background:${cc[0]};color:${cc[1]}">${esc(hands[0]||'')}</span>
@@ -6109,7 +6170,10 @@ function renderDetail(w){
   // or other filters are currently active — so it stays within the same
   // context the user is browsing rather than jumping across the whole
   // dictionary. Hidden at either end of the list (no prevId/nextId).
-  const navIdx=filteredWordList.findIndex(x=>x.id===w.id);
+  const grouped=groupingMeanings();
+  const mGroup=grouped?meaningGroup(w):[w];
+  const multiMeaning=mGroup.length>1;
+  const navIdx=filteredWordList.findIndex(x=>x.id===w.id || (multiMeaning && meaningKey(x)===meaningKey(w)));
   const prevId=navIdx>0?filteredWordList[navIdx-1].id:null;
   const nextId=navIdx!==-1&&navIdx<filteredWordList.length-1?filteredWordList[navIdx+1].id:null;
 
@@ -6194,8 +6258,14 @@ function renderDetail(w){
   const ownText=curVidList[curVidIdx] && curVidList[curVidIdx].text;
   if(ownText && String(ownText).trim()) tabDesc.text=ownText;
   const descHtml=(tabDesc.text&&String(tabDesc.text).trim())
-    ? `<p class="entry-desc"><strong>${tabDesc.label}:</strong> ${esc(tabDesc.text||'')}</p>` : '';
+    ? `<p class="entry-desc"><strong>${tabDesc.label}${multiMeaning?' — '+esc(meaningLabel(w, mGroup.findIndex(x=>x.id===w.id)+1)):''}:</strong> ${esc(tabDesc.text||'')}</p>` : '';
 
+  const meaningHtml=multiMeaning
+    ? `<div class="meaning-bar"><p class="meaning-bar-title"><i class="ti ti-list-numbers"></i> ${currentLang==='es'?`Esta palabra tiene ${mGroup.length} señas según el significado:`:`This word has ${mGroup.length} signs, depending on the meaning:`}</p>
+        <div class="meaning-bar-list">${mGroup.map((m,i)=>`<button class="meaning-btn${m.id===w.id?' active':''}" onclick="selectWord(${jsStr(m.id)})"><span class="meaning-num">${i+1}.</span>${esc(meaningLabel(m,i+1))}</button>`).join('')}</div></div>`
+    : '';
+  const titleEn=multiMeaning?meaningBase(w.en):w.en;
+  const titleEs=multiMeaning?groupedEs(w):w.es;
   const aliasList=wordAliases(w);
   const aliasHtml=aliasList.length
     ? `<p class="entry-aliases"><span>Also called:</span> ${aliasList.map(a=>esc(a)).join(', ')}</p>` : '';
@@ -6204,7 +6274,9 @@ function renderDetail(w){
   const relatedHtml=relWords.length
     ? `<div class="entry-related"><p class="entry-related-title"><i class="ti ti-arrows-exchange"></i> Related signs</p>
         <div class="entry-related-list">${relWords.map(r=>{
-          const lbl=(currentLang==='es'&&r.es)?r.es:r.en;
+          const rName=grouped?groupedName(r):r.en, rEs=grouped?groupedEs(r):r.es;
+          const rMulti=grouped && meaningGroup(r).length>1;
+          const lbl=((currentLang==='es'&&rEs)?rEs:rName)+(rMulti&&String(r.meaningLabel||'').trim()?' ('+String(r.meaningLabel).trim()+')':'');
           return `<button class="entry-related-chip" onclick="selectWord(${jsStr(r.id)})">${esc(lbl)}</button>`;
         }).join('')}</div></div>` : '';
 
@@ -6212,9 +6284,9 @@ function renderDetail(w){
     <div class="detail-card">
       <div class="entry-header-row">
         <div class="entry-title-block">
-          ${currentLang==='es'&&w.es
-            ? `<p class="entry-en solo">${esc(w.es)} <span class="entry-en-secondary">| ${esc(w.en)}</span></p>`
-            : `<p class="entry-en">${esc(w.en)}</p>${w.es?`<p class="entry-es">${esc(w.es)}</p>`:''}`
+          ${currentLang==='es'&&titleEs
+            ? `<p class="entry-en solo">${esc(titleEs)} <span class="entry-en-secondary">| ${esc(titleEn)}</span></p>`
+            : `<p class="entry-en">${esc(titleEn)}</p>${titleEs?`<p class="entry-es">${esc(titleEs)}</p>`:''}`
           }
           ${aliasHtml}
         </div>
@@ -6223,6 +6295,7 @@ function renderDetail(w){
           ${nextId?`<button class="entry-nav-btn" onclick="selectWord(${jsStr(nextId)})" title="Next word"><span class="entry-nav-label">Next Word</span><i class="ti ti-chevron-right"></i></button>`:''}
         </div>
       </div>
+      ${meaningHtml}
       <div class="entry-tags">${pillsHtml}${handPills}${specialPills}</div>
       <div class="vid-tabs">${tabs}</div>
       ${vidOptionsHtml}
@@ -8535,6 +8608,14 @@ async function suggestFieldsFromInputs(opts={}){
   _suggestRunning=true;
   try{
     const name=document.getElementById('fEn')?.value.trim()||'';
+    const coreName=name.split(/\s[|\-–—:•·]\s|\||\s[–—]\s/)[0].trim();
+    if(meaningNum(coreName)>1){
+      // Adding a video to an existing numbered sign: it already has its own values — change nothing.
+      if(additive) return [];
+      const filled=await copyFromOriginalMeaning(coreName);
+      if(filled.length && !opts.quiet) showToast(`${filled.join(', ')} copied from “${meaningBase(coreName)}” — please check before saving`, 7000);
+      return filled;
+    }
     let hit=findBus250(name,true); // also works when the name is a full video title, e.g. "Down Payment | ASL"
     if(!hit && opts && opts.altName) hit=findBus250(opts.altName,true);
     const filled=[];
@@ -8552,6 +8633,37 @@ async function suggestFieldsFromInputs(opts={}){
     if(await suggestSpanishFromInputs()) filled.push('Spanish');
     if(filled.length) showToast(`${filled.join(', ')} auto-filled${hit?' from BUS250 glossary':''} — please check before saving`);
   } finally { _suggestRunning=false; }
+}
+
+// "ACCIDENT 4" → copy Topic / Category / Chapter / Spanish from ACCIDENT, the sign without a
+// number (never from ACCIDENT 2 / 3, so a meaning can't land in another meaning's chapter). Only fields that
+// are still empty are filled; nothing the admin already picked is changed.
+async function copyFromOriginalMeaning(coreName){
+  const k=termKey(meaningBase(coreName));
+  const sibs=WORDS.filter(x=>meaningKey(x)===k && String(x.id)!==String(editingId))
+    .sort((a,b)=>meaningNum(a.en)-meaningNum(b.en));
+  if(!sibs.length) return [];
+  const orig=sibs[0]; // the sign without a number (or the lowest number if that one is gone)
+  const pick=field=>{ const v=orig[field]; return Array.isArray(v)?v.filter(Boolean):(v?[v]:[]); };
+  const filled=[];
+  if(await fillChipValues('topic',pick('topic'))) filled.push('Topic');
+  if(await fillChipValues('cat',pick('cat'))) filled.push('Category');
+  const cf=bus250BookField();
+  if(cf){
+    const want=pick('cf_'+cf.id);
+    const chipsEl=document.getElementById('chips_cf_'+cf.id);
+    if(want.length && chipsEl && !chipsEl.querySelector('.ms-chip.on')){
+      let any=false;
+      for(const chip of chipsEl.querySelectorAll('.ms-chip')){
+        if(want.includes(chip.textContent) && !chip.classList.contains('on')){ chip.click(); any=true; if(cf.type==='singleselect') break; }
+      }
+      if(any) filled.push('Chapter');
+    }
+  }
+  const esEl=document.getElementById('fEs');
+  const es=String(orig.es||'').trim();
+  if(esEl && !esEl.value.trim() && es){ esEl.value=es; filled.push('Spanish'); }
+  return filled;
 }
 
 // Fills fEs only while it's still empty (never overwrites an admin's own text):
@@ -8649,6 +8761,10 @@ function findExistingSigns(name, videoId){
   let tryKeys=[...full];
   let named=others.filter(w=>keysOf(w).some(k=>full.has(k)));
   if(!named.length && first && !full.has(first)){ tryKeys.push(first); named=others.filter(w=>keysOf(w).includes(first)); }
+  // Same word with other meanings: typing "ACCIDENT" (or pasting a video titled
+  // "Accident | ASL Business Signs") also lists ACCIDENT 2, ACCIDENT 3 …
+  const baseKeys=new Set(tryKeys.map(k=>termKey(meaningBase(k))));
+  others.forEach(w=>{ if(!named.includes(w) && baseKeys.has(meaningKey(w))) named.push(w); });
   // Nothing exact → singular/plural forms (EXPENSES ↔ EXPENSE).
   let plural=[];
   if(!named.length) plural=others.filter(w=>keysOf(w).some(k=>tryKeys.some(t=>pluralPhraseEq(t,k))));
@@ -8728,7 +8844,30 @@ function renderDupSignModal(){
     `<div class="dup-name">${esc(p.ytTitle||'')}</div>
      <div class="dup-sec"><div class="dup-sec-h" style="color:var(--vhow);">● How to Sign</div>${dupVidsHtml([{id:p.videoId,label,text}])}</div>`;
   document.getElementById('dupSignOld').innerHTML=dupSignDetailHtml(cur.w);
+  const nn=nextMeaningName(cur.w);
+  ['dupNextName','dupNextName2'].forEach(id=>{ const el=document.getElementById(id); if(el) el.textContent=nn; });
 }
+// "ACCIDENT" with ACCIDENT 2 and 3 already saved → "ACCIDENT 4".
+function nextMeaningName(w){
+  const k=meaningKey(w);
+  const max=Math.max(1,...WORDS.filter(x=>meaningKey(x)===k).map(x=>meaningNum(x.en)));
+  return meaningBase(w.en)+' '+(max+1);
+}
+window.dupSignNewMeaning=async function(){
+  const p=_dupPending; _dupPending=null;
+  const modal=document.getElementById('dupSignModal');
+  modal.classList.remove('show');
+  modal.querySelectorAll('.vid-opt-player').forEach(el=>el.remove());
+  if(!p) return;
+  const w=WORDS.find(x=>String(x.id)===String(p.chosenId)); if(!w) return;
+  const nn=nextMeaningName(w);
+  document.getElementById('fEn').value=nn;
+  window.checkSignDataMatch?.();
+  const filled=(await suggestFieldsFromInputs({quiet:true}))||[];
+  const m=document.getElementById('fMeaning');
+  if(m){ m.focus(); m.scrollIntoView({block:'center'}); }
+  showToast((filled.length?filled.join(', ')+' copied from “'+meaningBase(nn)+'” — please check. ':'')+'Now type the Meaning for '+nn+' (e.g. Insurance & Risk Management) and add its Explanation and Example.', 9000);
+};
 window.dupSignPick=function(id){ if(_dupPending){ _dupPending.chosenId=id; renderDupSignModal(); } };
 window.dupSignChoose=async function(yes){
   const p=_dupPending; _dupPending=null;
@@ -8761,7 +8900,8 @@ async function mergeAddFormIntoExisting(existingId, ytTitle){
   allCategoryDefs().forEach(def=>{ const v=editFormValues[def.field]; if(def.type!=='paragraph' && v && (!Array.isArray(v)||v.length)) carry.picks[def.field]=Array.isArray(v)?[...v]:v; });
 
   openEditModal(existingId);   // loads the existing sign exactly as "Edit" would
-  document.getElementById('modalTitle').textContent='Edit sign — adding a new video';
+  { const g=meaningGroup(w); const i=g.findIndex(x=>x.id===w.id);
+    document.getElementById('modalTitle').textContent='Edit sign — adding a new video'+(g.length>1&&i>=0?` to ${w.en} (meaning ${i+1} of ${g.length})`:''); }
 
   const mergeList=(listId, newOnes)=>{
     if(!newOnes.length) return 0;
@@ -9107,7 +9247,7 @@ window.openAddModal=function(){
   _dupAskedKeys=new Set(); _dupPending=null;
   document.getElementById('fVidHowMergeNote')?.classList.remove('show');
   document.getElementById('modalTitle').textContent='Add new sign';
-  ['fEn','fEs','fAliases','fDesc','fDescConcept','fDescExample'].forEach(id=>document.getElementById(id).value='');
+  ['fEn','fEs','fAliases','fMeaning','fDesc','fDescConcept','fDescExample'].forEach(id=>document.getElementById(id).value='');
   setVidOptions('fVidHowList', []); setVidOptions('fVidConceptList', []); setVidOptions('fVidExampleList', []);
   ['fVidHowSplitNote','fVidConceptSplitNote','fVidExampleSplitNote'].forEach(id=>{ const n=document.getElementById(id); if(n){ n.textContent=''; n.classList.remove('show'); } });
   buildModalFields({});
@@ -9125,10 +9265,12 @@ window.openEditModal=function(id){
   selectedSignDataTokenIndex = typeof w.signDataTokenIndex==='number' ? w.signDataTokenIndex : null;
   editFormValues._signDataWordAtSave = (w.en||'').toUpperCase();
   editFormValues._signDataIndexAtSave = selectedSignDataTokenIndex;
-  document.getElementById('modalTitle').textContent='Edit sign';
+  { const g=meaningGroup(w); const i=g.findIndex(x=>x.id===w.id);
+    document.getElementById('modalTitle').textContent='Edit sign'+(g.length>1&&i>=0?` — ${w.en} (meaning ${i+1} of ${g.length})`:''); }
   document.getElementById('fEn').value=w.en||'';
   document.getElementById('fEs').value=w.es||'';
   document.getElementById('fAliases').value=wordAliases(w).join(', ');
+  document.getElementById('fMeaning').value=w.meaningLabel||'';
   document.getElementById('fDesc').value=w.desc||'';
   document.getElementById('fDescConcept').value=w.descConcept||'';
   document.getElementById('fDescExample').value=w.descExample||'';
@@ -9215,6 +9357,7 @@ window.saveSign=async function(){
   const data={
     en, es:document.getElementById('fEs').value.trim(),
     aliases:parseAliasInput(document.getElementById('fAliases').value),
+    meaningLabel:document.getElementById('fMeaning').value.trim().slice(0,120),
     desc:document.getElementById('fDesc').value.trim(),
     descConcept:document.getElementById('fDescConcept').value.trim(),
     descExample:document.getElementById('fDescExample').value.trim(),
@@ -10617,6 +10760,7 @@ init();
     <img class="site-footer-gallaudet-logo" alt="Gallaudet University Department of Business logo" src="data:image/png;base64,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" />
     <p class="site-footer-line">SignBiz is a project of Gallaudet University.</p>
     <p class="site-footer-line">Developed with support from the National Endowment for Financial Education.</p>
+    <p class="site-footer-line"><a href="/signs/" style="color:inherit;">Browse all signs A–Z</a></p>
     <p class="site-footer-copyright">© 2026 Gallaudet University</p>
   </div>
 </footer>
