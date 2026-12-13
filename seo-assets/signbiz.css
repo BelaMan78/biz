@@ -906,7 +906,8 @@ a.hdr-btn{text-decoration:none;}
 .seo-yt:hover .seo-play{transform:scale(1.06);}
 .video-box iframe{position:absolute;inset:0;}
 .seo-desc{margin-top:0;}
-.seo-desc+.seo-desc{border-top:none;padding-top:6px;}
+.seo-js .seo-desc{display:none;}
+.seo-js .seo-desc.on{display:block;}
 .seo-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;}
 a.entry-nav-btn{text-decoration:none;}
 a.seo-open{background:var(--accent);border-color:var(--accent);color:#fff;}

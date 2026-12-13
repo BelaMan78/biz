@@ -4,6 +4,7 @@
 <meta property="og:type" content="website"><meta property="og:site_name" content="SignBiz"><meta property="og:url" content="https://signbusiness.org/sign/amenities/">
 <meta property="og:title" content="Amenities in ASL (American Sign Language) | SignBiz"><meta property="og:description" content="How to sign Amenities in ASL. Video sign language dictionary for Real Estate &amp; Auto."><meta property="og:image" content="https://i.ytimg.com/vi/In3x1m-pmfs/hqdefault.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<script>document.documentElement.classList.add('seo-js');</script>
 <link rel="stylesheet" href="/seo-assets/signbiz.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "DefinedTerm", "name": "Amenities (ASL sign)", "description": "American Sign Language sign for Amenities.", "url": "https://signbusiness.org/sign/amenities/", "inLanguage": "ase", "inDefinedTermSet": {"@type": "DefinedTermSet", "name": "SignBiz — Business Sign Language Dictionary", "url": "https://signbusiness.org/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SignBiz", "item": "https://signbusiness.org/"}, {"@type": "ListItem", "position": 2, "name": "All signs", "item": "https://signbusiness.org/signs/"}, {"@type": "ListItem", "position": 3, "name": "Amenities", "item": "https://signbusiness.org/sign/amenities/"}]}</script></head>
@@ -14,7 +15,10 @@ function facade(box,id){box.innerHTML='<a class="seo-yt" href="https://www.youtu
 function show(block,type,idx){var v=JSON.parse(block.getAttribute('data-vids')||'{}');var list=v[type]||[];if(!list.length)return;idx=Math.min(idx||0,list.length-1);
  qa('.vid-tab',block).forEach(function(t){t.classList.toggle('active',t.getAttribute('data-type')===type);});
  var opts=q('.vid-options',block);opts.innerHTML=list.length>1?list.map(function(o,i){return '<div class="vid-opt-btn'+(i===idx?' active':'')+'" data-i="'+i+'">'+(o.l||('Option '+(i+1))).replace(/[<>&"]/g,'')+'</div>';}).join(''):'';
- opts.style.display=list.length>1?'':'none';block.setAttribute('data-type',type);facade(q('.video-box',block),list[idx].id);}
+ opts.style.display=list.length>1?'':'none';block.setAttribute('data-type',type);facade(q('.video-box',block),list[idx].id);
+ var ps=qa('.seo-desc',block);var mine=ps.filter(function(p){return p.getAttribute('data-tab')===type&&p.getAttribute('data-i')===String(idx);});
+ if(!mine.length)mine=ps.filter(function(p){return p.getAttribute('data-tab')===type&&p.getAttribute('data-i')==='*';});
+ ps.forEach(function(p){p.classList.toggle('on',mine.indexOf(p)!==-1);});}
 document.addEventListener('click',function(e){
  var t=e.target.closest('.vid-tab');if(t){show(t.closest('.seo-meaning'),t.getAttribute('data-type'),0);return;}
  var o=e.target.closest('.vid-opt-btn');if(o){var b=o.closest('.seo-meaning');show(b,b.getAttribute('data-type')||'how',+o.getAttribute('data-i'));return;}
