@@ -3332,6 +3332,7 @@ async function reorderAboutTabs(srcKey, tgtKey){
 
 window.showAboutSub=function(sub){
   aboutCurrentSub=sub;
+  syncUrl();
   document.body.dataset.aboutSubpage=sub;
   renderAboutTabBar();
   document.querySelectorAll('#aboutPanelsWrap .aboutus-panel').forEach(p=>p.style.display='none');
@@ -4009,30 +4010,112 @@ window.syncMobileSearch=function(val){
   renderMobileAcDropdown(val.trim());
 };
 
-/* ── Shareable link in the address bar ──
-   Opening a word sets the address to  /?sign=<word>  (e.g. /?sign=tax-audit, /?sign=accident-2);
-   opening that link later opens the same word. Older links with the internal id still work. */
-let _signUrlReady=false;
-function signSlug(w){
-  const s=String((w&&w.en)||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+/* ══ ADDRESSES (URLs) FOR EVERY PAGE ══
+     /                                        Topics (home)
+     /?page=dictionary                        Dictionary, all signs
+     /?page=dictionary&topic=preparing-your-taxes
+     /?sign=tax-audit   /?sign=accident-2     one word
+     /?page=financial-literacy-lessons        a category page (any custom category)
+     /?page=financial-literacy-lessons&book=bus-250
+     /?page=financial-literacy-lessons&book=bus-250&chapter=chapter-8[&sign=…]
+     /?page=resources&tab=news   /?page=about-us&tab=mission   /?page=contact
+   The address is worked out from the current screen after each click (syncUrl), and
+   read back when a link is opened or Back/Forward is pressed (restoreFromUrl). */
+let _urlReady=false, _urlRestoring=false, _urlQueued=false;
+function urlSlug(s){
+  return String(s??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
     .replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
-  return s || String((w&&w.id)||'');
 }
+function signSlug(w){ return urlSlug(w&&w.en) || String((w&&w.id)||''); }
 function findWordBySignParam(v){
   v=String(v||'');
   return WORDS.find(x=>String(x.id)===v) || WORDS.find(x=>signSlug(x)===v.toLowerCase()) || null;
 }
-function setSignUrl(w){
-  if(!_signUrlReady) return;
-  try{
-    const u=new URL(location.href);
-    if(w) u.searchParams.set('sign', signSlug(w)); else u.searchParams.delete('sign');
-    const next=u.pathname+u.search+u.hash;
-    if(next!==location.pathname+location.search+location.hash) history.replaceState(history.state,'',next);
-  }catch(e){}
+function aboutTabSlug(key){ return key==='contact_sub' ? 'contact' : String(key||'').replace(/^custom_/,'').replace(/_/g,'-'); }
+function bookSlug(b){ return urlSlug(b&&b.title) || String((b&&b.id)||''); }
+function categorySlug(cf){ return urlSlug(cf&&cf.name) || String((cf&&cf.id)||''); }
+function currentUrlState(){
+  const p=new URLSearchParams();
+  const act=document.querySelector('.page.active')?.id||'';
+  if(act==='pageDict'){
+    const ref=DICT_CONTEXT&&DICT_CONTEXT.optionRef;
+    if(ref){
+      const cf=CUSTOM_FIELDS.find(f=>f.id===ref.fieldId);
+      const opt=CUSTOM_OPTIONS.find(o=>o.fieldId===ref.fieldId && o.value===ref.value);
+      p.set('page', cf?categorySlug(cf):'dictionary');
+      const bk=cf&&opt&&booksOf(cf).find(b=>b.id===opt.bookId);
+      if(bk) p.set('book', bookSlug(bk));
+      p.set('chapter', urlSlug(ref.value));
+    } else if(DICT_CONTEXT&&DICT_CONTEXT.title){
+      p.set('page','dictionary'); p.set('topic', urlSlug(DICT_CONTEXT.title));
+    } else p.set('page','dictionary');
+    const w=activeWord && WORDS.find(x=>x.id===activeWord);
+    if(w){ p.set('sign', signSlug(w)); if(p.get('page')==='dictionary' && !p.get('topic')) p.delete('page'); }
+  } else if(act==='pageCategoryOptions'){
+    const cf=CUSTOM_FIELDS.find(f=>f.id===activeCatOptFieldId);
+    if(cf){
+      p.set('page', categorySlug(cf));
+      if(catOptActiveBook){
+        const bk=booksOf(cf).find(b=>b.id===catOptActiveBook);
+        p.set('book', catOptActiveBook===BOOK_NONE ? 'other' : (bk?bookSlug(bk):catOptActiveBook));
+      }
+    }
+  } else if(act==='pageAboutUs'){ p.set('page','about-us'); p.set('tab', aboutTabSlug(aboutCurrentSub||'mission')); }
+  else if(act==='pageResources'){ p.set('page','resources'); p.set('tab', document.body.dataset.resSubpage||'webinars'); }
+  else if(act==='pageContact'){ p.set('page','contact'); }
+  // Topics (home), Login and Manage keep the plain address.
+  const qs=p.toString();
+  return location.pathname+(qs?'?'+qs:'');
 }
+// Called after every navigation; several calls in one click make one history entry.
+function syncUrl(){
+  if(!_urlReady || _urlRestoring || _urlQueued) return;
+  _urlQueued=true;
+  Promise.resolve().then(()=>{
+    _urlQueued=false;
+    if(_urlRestoring) return;
+    try{
+      const next=currentUrlState();
+      if(next!==location.pathname+location.search) history.pushState({signbiz:1},'',next);
+    }catch(e){}
+  });
+}
+function setSignUrl(){ syncUrl(); }
+// Open whatever the address points to (a shared link, or Back/Forward).
+async function restoreFromUrl(){
+  _urlRestoring=true;
+  try{
+    const q=new URLSearchParams(location.search);
+    const page=(q.get('page')||'').toLowerCase(), tab=(q.get('tab')||'').toLowerCase();
+    const sign=q.get('sign'), topic=q.get('topic'), book=q.get('book'), chapter=q.get('chapter');
+    const w=(sign && /^[A-Za-z0-9_-]{1,200}$/.test(sign)) ? findWordBySignParam(sign) : null;
+    const cf=page ? CUSTOM_FIELDS.find(f=>categorySlug(f)===page || f.id===page) : null;
+    if(cf && chapter){
+      const opt=CUSTOM_OPTIONS.find(o=>o.fieldId===cf.id && urlSlug(o.value)===chapter);
+      if(opt) goToCategoryOption(cf.id, opt.value); else showPage('catopt', cf.id);
+    } else if(cf){
+      const bk=!book ? null : (book==='other' ? {id:BOOK_NONE} : booksOf(cf).find(b=>bookSlug(b)===book || b.id===book || b.key===book));
+      if(bk){ catOptActiveBook=bk.id; catOptKeepBook=true; }
+      showPage('catopt', cf.id);
+    } else if(topic){
+      const t=TOPICS.find(t=>urlSlug(t.value)===topic);
+      if(t) goToTopic(t.value); else showPage('dict');
+    } else if(page==='dictionary' || page==='dict' || w){ showPage('dict'); }
+    else if(page==='about-us' || page==='aboutus' || page==='about'){
+      const d=allAboutDefs().find(d=>aboutTabSlug(d.key)===tab || d.key===tab);
+      showPage('aboutus', d ? d.key : 'mission');
+    }
+    else if(page==='resources'){ showPage('resources', tab==='news' ? 'news' : 'webinars'); }
+    else if(page==='contact'){ showPage('contact'); }
+    else { showPage('topics'); }
+    if(w) await selectWord(w.id);
+  }catch(e){ console.warn('could not open this address', e); }
+  finally{ _urlRestoring=false; }
+  try{ history.replaceState({signbiz:1},'',currentUrlState()); }catch(e){}
+}
+window.addEventListener('popstate',()=>{ if(_urlReady) restoreFromUrl(); });
 window.showPage=function(p,extra){
-  setSignUrl(null);
+  syncUrl();
   if(p==='admin'&&!isAdmin){ showPage('login'); return; }
   closeMobileMenu();
   // Reset scroll position — otherwise navigating from something scrolled
@@ -4539,8 +4622,8 @@ function renderBooksGrid(cf,books,allOptions,grid){
   }
   grid.innerHTML=cards.length ? cards.join('') : `<div class="topics-empty-state" style="grid-column:1/-1;"><i class="ti ti-book-2"></i>No books with chapters yet.</div>`;
 }
-window.openCatOptBook=function(fieldId,bookId){ catOptActiveBook=bookId; renderCategoryOptionsPage(fieldId); window.scrollTo(0,0); };
-window.closeCatOptBook=function(){ catOptActiveBook=null; renderCategoryOptionsPage(activeCatOptFieldId); window.scrollTo(0,0); };
+window.openCatOptBook=function(fieldId,bookId){ catOptActiveBook=bookId; renderCategoryOptionsPage(fieldId); window.scrollTo(0,0); syncUrl(); };
+window.closeCatOptBook=function(){ catOptActiveBook=null; renderCategoryOptionsPage(activeCatOptFieldId); window.scrollTo(0,0); syncUrl(); };
 
 async function saveBooks(fieldId,newBooks){
   const cf=CUSTOM_FIELDS.find(f=>f.id===fieldId); if(!cf) return false;
@@ -5314,6 +5397,7 @@ const RES_SUBPAGES=[{key:'webinars',label:'Webinars'},{key:'news',label:'News'}]
 window.showResSub=function(sub){
   if(!RES_SUBPAGES.some(x=>x.key===sub)) sub='webinars';
   document.body.dataset.resSubpage=sub;
+  syncUrl();
   RES_SUBPAGES.forEach(x=>{
     const panel=document.getElementById('resPanel_'+x.key), tab=document.getElementById('resTab_'+x.key);
     if(panel) panel.style.display = x.key===sub ? '' : 'none';
@@ -6154,7 +6238,7 @@ window.selectWord=async function(id){
   const w=WORDS.find(x=>x.id===id); if(!w) return;
   if(isDraftEntry(w) && !isAdmin) return; // not ready for the public yet
   activeWord=w.id; activeVideoType='how'; activeVideoIndices={how:0, concept:0, example:0};
-  setSignUrl(w);
+  syncUrl();
   renderWordListPage();
   renderDetail(w); // render immediately with whatever's cached (fast UI)
   document.getElementById('rightPanel')?.scrollTo(0,0);
@@ -6184,7 +6268,7 @@ window.showMobileWordList=function(){
 };
 window.backToWordList=function(){
   activeWord=null;
-  setSignUrl(null);
+  syncUrl();
   showMobileWordList();
   renderWordListPage();
 };
@@ -10538,12 +10622,9 @@ async function init(){
   showPage('topics');
   // Deep link from the static SEO pages (/sign/<slug>/ → "/?sign=<id>"): open that sign directly.
   try{
-    const sid=new URLSearchParams(location.search).get('sign');
-    const sw=(sid && /^[A-Za-z0-9_-]{1,200}$/.test(sid)) ? findWordBySignParam(sid) : null;
-    if(sw){ showPage('dict'); _signUrlReady=true; await selectWord(sw.id); }
-    else if(sid){ _signUrlReady=true; setSignUrl(null); }
+    _urlReady=true;
+    await restoreFromUrl();
   }catch(e){ console.warn('deep link failed', e); }
-  _signUrlReady=true;
 }
 
 /* ══ SIGN DATA (ELAN annotation lookup) ══
