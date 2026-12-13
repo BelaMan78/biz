@@ -469,6 +469,42 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 .vid-opt-row-wrap:last-child{border-bottom:none;padding-bottom:0;}
 .vid-split-note{display:none;font-size:11px;color:var(--vconcept);background:var(--vconcept-light);border-radius:var(--r-sm);padding:6px 9px;margin:0 0 8px;}
 .vid-split-note.show{display:block;}
+/* Option 1 / Option 2 … order controls on each video row */
+.vid-opt-head{display:flex;align-items:center;gap:6px;margin-bottom:5px;}
+.vid-opt-num{font-size:11px;font-weight:600;color:var(--text2);background:var(--bg);border:0.5px solid var(--border2);border-radius:20px;padding:1px 9px;}
+.vid-opt-num.first{color:var(--accent);border-color:var(--accent);background:var(--accent-light);}
+.vid-opt-move{margin-left:auto;display:flex;gap:4px;}
+.vid-opt-move button{width:26px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:var(--r-sm);border:0.5px solid var(--border2);background:var(--bg);color:var(--text2);cursor:pointer;padding:0;font-size:13px;}
+.vid-opt-move button:disabled{opacity:.35;cursor:default;}
+.vid-opt-move button:not(:disabled):hover{color:var(--accent);border-color:var(--accent);}
+.vid-merge-note{display:none;font-size:12px;color:var(--success);background:var(--success-light);border-radius:var(--r-sm);padding:8px 10px;margin:0 0 10px;line-height:1.5;}
+.vid-merge-note.show{display:block;}
+/* "This word already exists" dialog */
+.dup-box{width:min(760px,94vw);}
+.dup-intro{font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:12px;}
+.dup-pick{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;}
+.dup-pick label{display:flex;align-items:center;gap:8px;font-size:13px;background:var(--bg2);border:0.5px solid var(--border2);border-radius:var(--r-sm);padding:7px 10px;cursor:pointer;}
+.dup-pick input{width:auto;height:auto;margin:0;}
+.dup-cols{display:grid;grid-template-columns:1fr 1.4fr;gap:14px;}
+.dup-col{border:0.5px solid var(--border);border-radius:var(--r-md);padding:12px;background:var(--bg2);min-width:0;}
+.dup-col-h{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text3);margin-bottom:8px;}
+.dup-col.new{border-color:var(--accent);}
+.dup-col.new .dup-col-h{color:var(--accent);}
+.dup-name{font-size:15px;font-weight:600;color:var(--text);margin-bottom:6px;word-break:break-word;}
+.dup-field{font-size:12px;color:var(--text2);line-height:1.5;margin-bottom:3px;word-break:break-word;}
+.dup-field b{color:var(--text);font-weight:600;}
+.dup-field .empty{color:var(--text3);font-style:italic;}
+.dup-sec{margin-top:10px;}
+.dup-sec-h{font-size:12px;font-weight:600;margin-bottom:5px;}
+.dup-sec-h span{font-weight:400;color:var(--text3);}
+.dup-vids{display:flex;flex-wrap:wrap;gap:8px;}
+.dup-vid{width:132px;max-width:100%;}
+.dup-vid .vid-opt-thumb{width:132px;}
+.dup-vid .vid-opt-player{width:132px;}
+.dup-vid-cap{font-size:11px;font-weight:600;color:var(--text2);margin-top:3px;}
+.dup-vid-txt{font-size:11px;color:var(--text3);line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;}
+.dup-q{font-size:13px;color:var(--text);line-height:1.6;margin-top:14px;padding:10px 12px;background:var(--accent-light);border-radius:var(--r-sm);}
+@media(max-width:640px){.dup-cols{grid-template-columns:1fr;}}
 .vid-opt-add{height:auto;padding:5px 12px;font-size:12px;margin-top:8px;display:inline-flex;align-items:center;gap:4px;width:auto;}
 .vid-options{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;}
 .vid-opt-btn{padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid var(--border);background:var(--bg2);color:var(--text2);}
@@ -859,6 +895,11 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 .news-ed-status{font-size:11px;margin-top:4px;color:var(--text3);}
 .news-ed-status.ok{color:var(--success);} .news-ed-status.bad{color:var(--danger);}
 #newsEditorModal textarea{font-family:inherit;}
+.news-ed-img{background:var(--bg);border:0.5px dashed var(--border2);border-radius:var(--r-md);padding:10px 12px;margin:-4px 0 14px;}
+.news-ed-img-h{font-size:12px;font-weight:600;color:var(--text);margin-bottom:6px;}
+.news-ed-img-h span{font-weight:400;color:var(--text3);}
+.news-ed-img-or{font-size:11px;color:var(--text3);margin:6px 0;}
+.news-ed-upload{display:inline-flex;align-items:center;gap:5px;cursor:pointer;}
 @media (max-width:768px){
   .news-grid{grid-template-columns:1fr;gap:16px;}
   .news-ed-url{flex-direction:column;}
@@ -1440,6 +1481,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
       <div class="form-field" style="margin-bottom:12px;">
         <label style="color:var(--vhow);">● How to Sign</label>
         <textarea id="fDesc" hidden></textarea>
+        <p class="vid-merge-note" id="fVidHowMergeNote"></p>
         <p class="vid-split-note" id="fVidHowSplitNote"></p>
         <div class="vid-opt-list" id="fVidHowList"></div>
         <button type="button" class="inline-add-btn vid-opt-add" onclick="addVidOption('fVidHowList')"><i class="ti ti-plus"></i> Add option</button>
@@ -1466,6 +1508,28 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
     <div class="form-footer">
       <button class="btn" onclick="closeEditModal()">Cancel</button>
       <button class="btn btn-primary" onclick="saveSign()">Save sign</button>
+    </div>
+  </div>
+</div>
+
+<!-- Shown while ADDING a sign, right after a How-to-Sign YouTube link is pasted,
+     when that word (or that exact video) is already in the dictionary. -->
+<div class="modal-overlay" id="dupSignModal" style="z-index:320;">
+  <div class="modal-box dup-box">
+    <div class="modal-title"><span><i class="ti ti-alert-circle" style="color:var(--accent);margin-right:6px;"></i>This word is already in the dictionary</span><span class="modal-close-x" onclick="dupSignChoose(false)"><i class="ti ti-x"></i></span></div>
+    <p class="dup-intro" id="dupSignIntro"></p>
+    <div class="dup-pick" id="dupSignPick"></div>
+    <div class="dup-cols">
+      <div class="dup-col new"><div class="dup-col-h">New video (just pasted)</div><div id="dupSignNew"></div></div>
+      <div class="dup-col"><div class="dup-col-h">Existing sign — what's saved now</div><div id="dupSignOld"></div></div>
+    </div>
+    <p class="dup-q"><b>Is this the same word, just signed a different way?</b><br/>
+      <b>Yes</b> moves the video you pasted into the existing sign as <b>Option 1</b> (shown first); the videos it already has move down to Option 2, 3…
+      Empty fields (Topic, Category, Chapter, Spanish) are filled in automatically. Nothing is saved until you press <b>Save sign</b>.<br/>
+      <b>No</b> keeps adding it as a separate new sign.</p>
+    <div class="form-footer">
+      <button class="btn" onclick="dupSignChoose(false)">No — add as a new sign</button>
+      <button class="btn btn-primary" onclick="dupSignChoose(true)"><i class="ti ti-check"></i> Yes — move video to existing sign</button>
     </div>
   </div>
 </div>
@@ -5214,21 +5278,35 @@ const NEWS_DEFAULT={ title:'News', body:'Stories and announcements about SignBiz
 const NEWS_DATE_RE=/^\d{4}-\d{2}-\d{2}$/;
 let NEWS_CONTENT={...NEWS_DEFAULT, items:NEWS_DEFAULT.items.map(x=>cleanNewsItem(x))};
 
+// A news picture is either an https:// link, or a picture uploaded from the admin's computer.
+// Uploads are shrunk in the browser (see newsImageFileToDataUrl) and saved as text inside
+// siteContent/news itself — this site has no Firebase Storage — so each one is capped.
+const NEWS_IMG_MAX_CHARS=110000;   // ≈ 80 KB per uploaded picture
+const NEWS_DATA_IMG_RE=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/;
+function cleanNewsImage(v){
+  const s=String(v||'').trim();
+  if(s.startsWith('data:')) return (s.length<=NEWS_IMG_MAX_CHARS && NEWS_DATA_IMG_RE.test(s)) ? s : '';
+  return /^https:\/\//i.test(s) ? safeHttpUrl(s) : '';
+}
 function cleanNewsItem(it){
   it=it||{};
   const url=safeHttpUrl(it.url);
   let source=String(it.source||'').trim().slice(0,80);
   if(!source && url){ try{ source=new URL(url).hostname.replace(/^www\./,''); }catch(e){} }
   const date=String(it.date||'').trim();
-  return {
+  const image=cleanNewsImage(it.image);
+  const out={
     url,
     title:String(it.title||'').trim().slice(0,300),
     desc:String(it.desc||'').trim().slice(0,1000),
-    image:/^https:\/\//i.test(String(it.image||'').trim()) ? safeHttpUrl(it.image) : '',
+    image,
     source,
     date:NEWS_DATE_RE.test(date)?date:'',
     fit:it.fit==='contain'?'contain':''
   };
+  // imgCustom = the admin chose this picture themselves → "Get preview" won't replace it.
+  if(image && (it.imgCustom || image.startsWith('data:'))) out.imgCustom=true;
+  return out;
 }
 function newsDateLabel(d){
   if(!NEWS_DATE_RE.test(d||'')) return '';
@@ -5314,6 +5392,7 @@ function newsEdCollect(){
     source:document.getElementById('newsEdSrc_'+i)?.value||'',
     date:document.getElementById('newsEdD_'+i)?.value||'',
     image:old.image||'',
+    imgCustom:!!old.imgCustom,
     fit:document.getElementById('newsEdF_'+i)?.checked?'contain':''
   }));
 }
@@ -5341,6 +5420,16 @@ function newsEdRender(){
         <div class="news-ed-status" id="newsEdSt_${i}"></div>
       </div>
       <div class="news-ed-preview" id="newsEdPv_${i}">${newsEdPreviewHtml(it)}</div>
+      <div class="news-ed-img">
+        <div class="news-ed-img-h">Don’t like this picture? Use your own <span>${it.imgCustom?'— your own picture is in use':''}</span></div>
+        <div class="news-ed-url">
+          <input type="text" id="newsEdImgU_${i}" placeholder="Paste a picture link (ends in .jpg, .png or .webp)"/>
+          <button class="btn" type="button" onclick="newsEdUseImageUrl(${i})"><i class="ti ti-photo"></i> Use this picture</button>
+        </div>
+        <div class="news-ed-img-or">or</div>
+        <label class="btn news-ed-upload"><i class="ti ti-upload"></i> Upload from computer<input type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="newsEdUploadImage(${i},this)"/></label>
+        <div class="news-ed-status" id="newsEdImgSt_${i}"></div>
+      </div>
       <div class="form-field"><label>Title</label><input type="text" id="newsEdT_${i}" value="${esc(it.title)}" oninput="newsEdRefreshPreview(${i})"/></div>
       <div class="form-field"><label>Summary</label><textarea id="newsEdS_${i}" rows="3">${esc(it.desc)}</textarea></div>
       <div class="res-ed-two">
@@ -5356,7 +5445,70 @@ window.newsEdRefreshPreview=function(i){
 };
 window.removeNewsImage=function(a){
   const row=a.closest('.res-ed-row'); if(!row) return;
-  const i=Number(row.dataset.i); newsEdItems[i].image=''; newsEdRefreshPreview(i);
+  const i=Number(row.dataset.i); newsEdItems=newsEdCollect(); newsEdItems[i].image=''; newsEdItems[i].imgCustom=false; newsEdRender();
+};
+function newsImgStatus(i,cls,msg){ const st=document.getElementById('newsEdImgSt_'+i); if(st){ st.className='news-ed-status'+(cls?' '+cls:''); st.textContent=msg; } }
+function newsEdSetImage(i,image,msg){
+  newsEdItems=newsEdCollect();
+  newsEdItems[i].image=image; newsEdItems[i].imgCustom=true; newsEdItems[i].fit='';
+  newsEdRender();
+  newsImgStatus(i,'ok',msg);
+}
+// Resolves true only if the browser can actually show the picture (some sites block it).
+function testNewsImageUrl(url){
+  return new Promise(res=>{
+    const im=new Image(); im.referrerPolicy='no-referrer';
+    const t=setTimeout(()=>{ im.src=''; res(false); },10000);
+    im.onload=()=>{ clearTimeout(t); res(im.naturalWidth>0); };
+    im.onerror=()=>{ clearTimeout(t); res(false); };
+    im.src=url;
+  });
+}
+window.newsEdUseImageUrl=async function(i){
+  const inp=document.getElementById('newsEdImgU_'+i);
+  const raw=(inp?.value||'').trim();
+  const url=cleanNewsImage(/^https?:\/\//i.test(raw)?raw.replace(/^http:/i,'https:'):raw);
+  if(!url || url.startsWith('data:')){ newsImgStatus(i,'bad','Paste a full picture link that starts with https://'); return; }
+  let path=''; try{ path=new URL(url).pathname; }catch(e){}
+  const looksLikeImage=/\.(jpe?g|png|webp|gif|avif)$/i.test(path);
+  newsImgStatus(i,'','Checking the picture…');
+  if(!await testNewsImageUrl(url)){
+    newsImgStatus(i,'bad', looksLikeImage
+      ? 'This picture can’t be shown here (the website blocks it). Download it and use “Upload from computer” instead.'
+      : 'That link isn’t a picture. Right-click the picture → “Copy image address” — the link usually ends in .jpg, .png or .webp.');
+    return;
+  }
+  newsEdSetImage(i,url,'✓ Your picture is in use — press Save to keep it.');
+};
+// Shrinks the picture in the browser: a 5 MB phone photo becomes ~50–80 KB.
+// Max 800×600 is still sharp on the news card (it shows at most ~400 px wide).
+async function newsImageFileToDataUrl(file){
+  if(!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('Please choose a JPG, PNG or WebP picture.');
+  if(file.size>15*1024*1024) throw new Error('That picture is too large (max 15 MB).');
+  const objUrl=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=()=>rej(new Error('Could not read that picture.')); im.src=objUrl; });
+    let scale=Math.min(1, 800/img.naturalWidth, 600/img.naturalHeight);
+    for(let tries=0; tries<4; tries++, scale*=0.75){
+      const w=Math.max(1,Math.round(img.naturalWidth*scale)), h=Math.max(1,Math.round(img.naturalHeight*scale));
+      const c=document.createElement('canvas'); c.width=w; c.height=h;
+      const ctx=c.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,w,h); ctx.drawImage(img,0,0,w,h);
+      for(let q=0.82; q>=0.5; q-=0.08){
+        const out=c.toDataURL('image/jpeg',q);
+        if(out.length<=NEWS_IMG_MAX_CHARS) return out;
+      }
+    }
+    throw new Error('Could not make that picture small enough — try a different one.');
+  } finally { URL.revokeObjectURL(objUrl); }
+}
+window.newsEdUploadImage=async function(i,input){
+  const file=input?.files?.[0]; if(!file) return;
+  newsImgStatus(i,'','Preparing the picture…');
+  try{
+    const dataUrl=await newsImageFileToDataUrl(file);
+    newsEdSetImage(i,dataUrl,`✓ Uploaded (${Math.round(dataUrl.length*0.75/1024)} KB) — press Save to keep it.`);
+  }catch(err){ newsImgStatus(i,'bad',err.message||'Could not use that picture.'); }
+  finally{ if(input) input.value=''; }
 };
 // onPaste=true: only auto-fill fields that are still empty (never overwrite
 // something the admin typed). The button always refreshes everything.
@@ -5371,8 +5523,11 @@ window.newsEdFetch=async function(i,onPaste){
     const cur=newsEdCollect()[i];
     const pick=(k)=> (onPaste && cur[k]) ? cur[k] : (pv[k]||cur[k]);
     newsEdItems=newsEdCollect();
-    const image=(onPaste&&cur.image)?cur.image:(pv.image||cur.image);
-    newsEdItems[i]={url, title:pick('title'), desc:pick('desc'), source:pick('source'), date:pick('date'), image, fit:/logo/i.test(image)?'contain':cur.fit};
+    // A picture the admin chose themselves (link or upload) is never replaced by the preview's.
+    const keepImg=cur.imgCustom || (onPaste&&cur.image);
+    const image=keepImg?cur.image:(pv.image||cur.image);
+    newsEdItems[i]={url, title:pick('title'), desc:pick('desc'), source:pick('source'), date:pick('date'), image,
+      imgCustom:!!(keepImg&&cur.imgCustom), fit:(!cur.imgCustom&&/logo/i.test(image))?'contain':cur.fit};
     newsEdRender();
     const st2=document.getElementById('newsEdSt_'+i);
     st2.className='news-ed-status ok'; st2.textContent='✓ Preview filled in — check it and edit anything you like.';
@@ -5412,6 +5567,10 @@ window.saveNewsEditor=async function(){
     body:document.getElementById('newsEdBody').value.trim(),
     items:raw.map(cleanNewsItem).filter(x=>x.url)   // rows left without a link are dropped
   };
+  // Uploaded pictures live inside this one Firestore document (1 MB limit), and the
+  // whole siteContent collection is also bundled into publicSnapshot/site (≈900 KB).
+  const bytes=new TextEncoder().encode(JSON.stringify(data)).length;
+  if(bytes>600000){ showToast(`⚠ The News page is too large (${Math.round(bytes/1024)} KB). Use a picture link instead of an upload for some items, or remove old ones.`); return; }
   showSaving(true);
   try{ await setDoc(doc(db,'siteContent','news'),data); siteContentChanged(); }
   catch(err){ console.error('saveNewsEditor failed:',err); showToast('⚠ Could not save ('+(err&&err.code?err.code:'error')+').'); showSaving(false); return; }
@@ -5419,7 +5578,7 @@ window.saveNewsEditor=async function(){
   NEWS_CONTENT=data;
   closeNewsEditor();
   renderNewsPage();
-  showToast('News updated');
+  showToast(bytes>350000 ? `News updated — note: the News page is getting large (${Math.round(bytes/1024)} KB) because of uploaded pictures.` : 'News updated');
 };
 
 /* ══════════════════════════════════════
@@ -8256,11 +8415,13 @@ async function fetchYoutubeTitle(videoId){
 
 // Select the given values in a built-in chip field (topic / cat). Auto-creates any value that
 // isn't an option yet (same as the "+" button). Never touches a field the admin already filled.
-async function fillChipValues(fieldKey, values){
+// additive=true (used when a pasted video is moved into an EXISTING sign): also adds values
+// that are still missing even if the field already has some — never removes anything.
+async function fillChipValues(fieldKey, values, additive=false){
   values=[...new Set(values.filter(Boolean))];
   if(!values.length) return false;
   const chipsEl=document.getElementById('chips_'+fieldKey);
-  if(!chipsEl || chipsEl.querySelector('.ms-chip.on')) return false;
+  if(!chipsEl || (!additive && chipsEl.querySelector('.ms-chip.on'))) return false;
   const {arr,col}=builtinFieldByKey(fieldKey);
   const missing=values.filter(v=>!arr.some(x=>x.value===v));
   for(const v of missing){
@@ -8336,13 +8497,15 @@ async function ensureBus250Book(){
   try{ return await _bus250Busy; } finally{ _bus250Busy=null; }
 }
 // Tick "Chapter N" for every chapter the word belongs to (e.g. annuity → Chapter 2 + Chapter 14).
-async function fillBus250Book(chapters){
+async function fillBus250Book(chapters, additive=false){
   const res=await ensureBus250Book(); if(!res) return false;
   const {cf,book}=res;
   const chipsEl=document.getElementById('chips_cf_'+cf.id);
-  if(!chipsEl || chipsEl.querySelector('.ms-chip.on')) return false;
-  const wanted=chapters.map(n=>bus250ChapterOpt(cf,book,n)?.value).filter(Boolean);
   const single=cf.type==='singleselect';
+  // additive: a chapter that's still missing is ticked even if another chapter is already
+  // ticked (multi-select only — a single-select field is only filled when it's empty).
+  if(!chipsEl || ((!additive || single) && chipsEl.querySelector('.ms-chip.on'))) return false;
+  const wanted=chapters.map(n=>bus250ChapterOpt(cf,book,n)?.value).filter(Boolean);
   let any=false;
   for(const chip of chipsEl.querySelectorAll('.ms-chip')){
     if(wanted.includes(chip.textContent) && !chip.classList.contains('on')){ chip.click(); any=true; if(single) break; }
@@ -8361,23 +8524,30 @@ async function suggestTopicFromInputs(){ await suggestFieldsFromInputs(); }
 async function suggestCategoryFromInputs(){ await suggestFieldsFromInputs(); }
 
 let _suggestRunning=false;
-async function suggestFieldsFromInputs(){
-  if(_suggestRunning) return;
+// opts.additive — add missing Topic/Category/Chapter values even if some are already ticked
+// opts.altName  — second name to try (e.g. the YouTube title) when the English name has no match
+async function suggestFieldsFromInputs(opts={}){
+  const additive=!!(opts&&opts.additive);
+  if(_suggestRunning){
+    if(!additive) return;
+    while(_suggestRunning) await new Promise(r=>setTimeout(r,100)); // a merge must not be skipped
+  }
   _suggestRunning=true;
   try{
     const name=document.getElementById('fEn')?.value.trim()||'';
-    const hit=findBus250(name,true); // also works when the name is a full video title, e.g. "Down Payment | ASL"
+    let hit=findBus250(name,true); // also works when the name is a full video title, e.g. "Down Payment | ASL"
+    if(!hit && opts && opts.altName) hit=findBus250(opts.altName,true);
     const filled=[];
     if(hit){
       const chapters=bus250Chapters(hit);
       const topics=chapters.map(n=>BUS250_CHAPTERS[n-1]);
       const cats=topics.map(t=>CHAPTER_TO_CATEGORY[t]);
-      if(await fillChipValues('topic',topics)) filled.push('Topic');
-      if(await fillChipValues('cat',cats)) filled.push('Category');
-      if(await fillBus250Book(chapters)) filled.push('Book');
+      if(await fillChipValues('topic',topics,additive)) filled.push('Topic');
+      if(await fillChipValues('cat',cats,additive)) filled.push('Category');
+      if(await fillBus250Book(chapters,additive)) filled.push('Chapter');
     } else if(name){
-      if(await fillChipValues('topic',exactKeywordLookup(name,TOPIC_KEYWORDS))) filled.push('Topic');
-      if(await fillChipValues('cat',exactKeywordLookup(name,CATEGORY_KEYWORDS))) filled.push('Category');
+      if(await fillChipValues('topic',exactKeywordLookup(name,TOPIC_KEYWORDS),additive)) filled.push('Topic');
+      if(await fillChipValues('cat',exactKeywordLookup(name,CATEGORY_KEYWORDS),additive)) filled.push('Category');
     }
     if(await suggestSpanishFromInputs()) filled.push('Spanish');
     if(filled.length) showToast(`${filled.join(', ')} auto-filled${hit?' from BUS250 glossary':''} — please check before saving`);
@@ -8417,18 +8587,189 @@ async function suggestSpanishFromInputs(){
 document.getElementById('fEn')?.addEventListener('blur', suggestFieldsFromInputs);
 // Paste a YouTube link → if the English name is still empty, the video's title is put there
 // (exactly as it is on YouTube), then Topic / Category / Chapter (under BUS250) / Spanish are matched.
-document.getElementById('fVidHowList')?.addEventListener('focusout', async (e)=>{
-  if(!e.target.classList.contains('vid-opt-input')) return;
-  const videoId=e.target.value.trim();
-  if(videoId){
+// While ADDING a sign, the same step also checks whether that word (or that exact video) is
+// already in the dictionary — if so, the "already in the dictionary" dialog opens first.
+async function onHowVideoEntered(input){
+  const raw=input.value.trim();
+  const videoId=extractYtId(raw);
+  let ytTitle='';
+  if(raw){
     const fEnEl=document.getElementById('fEn');
     if(fEnEl && !fEnEl.value.trim()){
-      const ytTitle=await fetchYoutubeTitle(videoId);
+      ytTitle=await fetchYoutubeTitle(raw);
       if(ytTitle && !fEnEl.value.trim()){ fEnEl.value=ytTitle; window.checkSignDataMatch?.(); }
     }
   }
+  if(document.getElementById('dupSignModal')?.classList.contains('show')) return; // already asking
+  if(!editingId && YT_ID_RE.test(videoId) && await maybeAskDuplicate(input, videoId, ytTitle)) return;
   suggestFieldsFromInputs();
+}
+document.getElementById('fVidHowList')?.addEventListener('focusout', (e)=>{
+  if(e.target.classList.contains('vid-opt-input')) onHowVideoEntered(e.target);
 });
+document.getElementById('fVidHowList')?.addEventListener('paste', (e)=>{
+  if(e.target.classList.contains('vid-opt-input')) setTimeout(()=>onHowVideoEntered(e.target),0);
+});
+
+/* ══ ALREADY IN THE DICTIONARY? (add-sign form only) ══
+   After a How-to-Sign link is pasted, the English name (usually the YouTube title,
+   e.g. "Payday Loan | ASL Business Signs") is compared with every sign's English name
+   and "Also called" names, and the video ID with every video already saved.
+   Yes → the form switches to editing the existing sign; the pasted video becomes
+   Option 1 and the old videos move down. Nothing is written until Save sign. */
+let _dupAskedKeys=new Set();   // don't ask twice about the same video + sign(s)
+let _dupPending=null;          // {matches, chosenId, row, videoId, ytTitle}
+function findExistingSigns(name, videoId){
+  const s=String(name||'');
+  const full=new Set([termKey(s), termKey(s.replace(/\s*\([^)]*\)\s*/g,' '))].filter(Boolean));
+  // A video title like "Payday Loan | ASL Business Signs" → also try just "Payday Loan".
+  const first=termKey(s.split(/\s[|\-–—:•·]\s|\||\s[–—]\s/)[0]||'');
+  const keysOf=w=>[w.en,...wordAliases(w)].map(termKey).filter(Boolean);
+  const others=WORDS.filter(w=>String(w.id)!==String(editingId));
+  let named=others.filter(w=>keysOf(w).some(k=>full.has(k)));
+  if(!named.length && first && !full.has(first)) named=others.filter(w=>keysOf(w).includes(first));
+  const out=[];
+  others.forEach(w=>{
+    const byName=named.includes(w);
+    const byVideo=!!videoId && ['how','concept','example'].some(t=>vidArr(w,t).some(o=>safeYtId(o.id)===videoId));
+    if(byName||byVideo) out.push({w,byName,byVideo});
+  });
+  // Same video first, then same name.
+  return out.sort((a,b)=>(b.byVideo-a.byVideo)||(b.byName-a.byName));
+}
+async function maybeAskDuplicate(input, videoId, ytTitle){
+  const name=document.getElementById('fEn')?.value.trim()||'';
+  const matches=findExistingSigns(name, videoId);
+  if(!matches.length) return false;
+  const key=videoId+'|'+matches.map(m=>m.w.id).join(',');
+  if(_dupAskedKeys.has(key)) return false;
+  _dupAskedKeys.add(key);
+  _dupPending={matches, chosenId:matches[0].w.id, row:input.closest('.vid-opt-row-wrap'), videoId, ytTitle:ytTitle||name};
+  renderDupSignModal();
+  document.getElementById('dupSignModal').classList.add('show');
+  return true;
+}
+function dupVidsHtml(list){
+  if(!list.length) return '<div class="dup-field"><span class="empty">No video yet</span></div>';
+  return `<div class="dup-vids">${list.map((o,i)=>{
+    const id=safeYtId(o.id);
+    return `<div class="dup-vid">
+      <div class="vid-opt-thumb" onclick="playVidPreview(this,${jsStr(id)})"><img src="https://img.youtube.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy"/><span class="vid-opt-play"><i class="ti ti-player-play-filled"></i></span></div>
+      <div class="dup-vid-cap">Option ${i+1}${o.label?' · '+esc(o.label):''}</div>
+      ${o.text?`<div class="dup-vid-txt">${esc(o.text)}</div>`:''}
+    </div>`;}).join('')}</div>`;
+}
+function dupSignDetailHtml(w){
+  const field=(label,val)=>`<div class="dup-field"><b>${esc(label)}:</b> ${val?esc(val):'<span class="empty">empty — will be filled automatically if possible</span>'}</div>`;
+  const join=v=>Array.isArray(v)?v.filter(Boolean).join(', '):(v||'');
+  let h=`<div class="dup-name">${esc(w.en||'')}</div>`;
+  h+=field('Spanish', w.es);
+  const al=wordAliases(w); if(al.length) h+=`<div class="dup-field"><b>Also called:</b> ${esc(al.join(', '))}</div>`;
+  allCategoryDefs().forEach(def=>{
+    if(def.type==='paragraph') return;
+    const v=join(w[def.field]);
+    if(v || ['cat','topic'].includes(def.key) || squash(def.name)===squash(BUS250_FIELD_NAME)) h+=field(def.name, v);
+  });
+  const hand=join(Array.isArray(w.hand)?w.hand:(w.hand?[w.hand]:[]));
+  if(hand) h+=`<div class="dup-field"><b>Handshape:</b> ${esc(hand)}</div>`;
+  [['how','How to Sign','var(--vhow)'],['concept','Explanation','var(--vconcept)'],['example','Example','var(--vexample)']].forEach(([t,label,color])=>{
+    const list=vidArr(w,t);
+    const shared=({how:w.desc,concept:w.descConcept,example:w.descExample})[t]||'';
+    h+=`<div class="dup-sec"><div class="dup-sec-h" style="color:${color};">● ${label} <span>(${list.length} video${list.length===1?'':'s'})</span></div>
+      ${dupVidsHtml(list)}${!list.length&&shared?`<div class="dup-vid-txt" style="margin-top:4px;">${esc(shared)}</div>`:''}</div>`;
+  });
+  return h;
+}
+function renderDupSignModal(){
+  const p=_dupPending; if(!p) return;
+  const cur=p.matches.find(m=>String(m.w.id)===String(p.chosenId))||p.matches[0];
+  document.getElementById('dupSignIntro').innerHTML = cur.byVideo
+    ? `This exact video is already used in <b>“${esc(cur.w.en)}”</b>. Check below before adding it again.`
+    : `<b>“${esc(cur.w.en)}”</b> is already in the dictionary. Compare the video you pasted with what's saved now.`;
+  const pick=document.getElementById('dupSignPick');
+  pick.innerHTML = p.matches.length>1
+    ? `<div style="font-size:12px;color:var(--text2);">${p.matches.length} existing signs match — choose which one to compare with:</div>`+
+      p.matches.map(m=>`<label><input type="radio" name="dupSignChoice" ${String(m.w.id)===String(p.chosenId)?'checked':''} onchange="dupSignPick(${jsStr(String(m.w.id))})"/>
+        <span><b>${esc(m.w.en)}</b>${m.w.es?` · <i>${esc(m.w.es)}</i>`:''} <span style="color:var(--text3);">— ${m.byVideo?'same video':'same name'}, ${vidArr(m.w,'how').length} How-to-Sign video(s)</span></span></label>`).join('')
+    : '';
+  const row=p.row;
+  const label=row?.querySelector('.vid-opt-label')?.value.trim()||'';
+  const text=row?.querySelector('.vid-opt-text')?.value.trim()||'';
+  document.getElementById('dupSignNew').innerHTML=
+    `<div class="dup-name">${esc(p.ytTitle||'')}</div>
+     <div class="dup-sec"><div class="dup-sec-h" style="color:var(--vhow);">● How to Sign</div>${dupVidsHtml([{id:p.videoId,label,text}])}</div>`;
+  document.getElementById('dupSignOld').innerHTML=dupSignDetailHtml(cur.w);
+}
+window.dupSignPick=function(id){ if(_dupPending){ _dupPending.chosenId=id; renderDupSignModal(); } };
+window.dupSignChoose=async function(yes){
+  const p=_dupPending; _dupPending=null;
+  const modal=document.getElementById('dupSignModal');
+  modal.classList.remove('show');
+  modal.querySelectorAll('.vid-opt-player').forEach(el=>el.remove()); // stop any playing preview
+  if(!p) return;
+  if(!yes){ suggestFieldsFromInputs(); return; }
+  await mergeAddFormIntoExisting(p.chosenId, p.ytTitle);
+};
+
+// Switch the open "Add new sign" form to editing the existing sign, carrying over what was
+// typed: videos go FIRST (Option 1…), the existing videos follow; Spanish only if it was empty;
+// "Also called", special tags and category picks are added (never removed). Then the empty
+// Topic / Category / Chapter / Spanish are auto-filled, and missing chapters are added.
+async function mergeAddFormIntoExisting(existingId, ytTitle){
+  const w=WORDS.find(x=>String(x.id)===String(existingId)); if(!w) return;
+  const carry={
+    how:getVidOptions('fVidHowList'), concept:getVidOptions('fVidConceptList'), example:getVidOptions('fVidExampleList'),
+    es:document.getElementById('fEs').value.trim(),
+    aliases:parseAliasInput(document.getElementById('fAliases').value),
+    special:[...editFormSpecial],
+    picks:{}
+  };
+  allCategoryDefs().forEach(def=>{ const v=editFormValues[def.field]; if(def.type!=='paragraph' && v && (!Array.isArray(v)||v.length)) carry.picks[def.field]=Array.isArray(v)?[...v]:v; });
+
+  openEditModal(existingId);   // loads the existing sign exactly as "Edit" would
+  document.getElementById('modalTitle').textContent='Edit sign — adding a new video';
+
+  const mergeList=(listId, newOnes)=>{
+    if(!newOnes.length) return 0;
+    const orphanText=textFromRowsWithoutVideo(listId); // tab text that had no video to sit on yet
+    const old=getVidOptions(listId);
+    const merged=newOnes.map(o=>{
+      const prev=old.find(x=>x.id===o.id);  // same video already there → keep its name/text
+      const m={...o};
+      if(prev){ if(!m.label&&prev.label) m.label=prev.label; if(!m.text&&prev.text) m.text=prev.text; }
+      if(!m.text && orphanText) m.text=orphanText;
+      return m;
+    });
+    const ids=new Set(merged.map(o=>o.id));
+    setVidOptions(listId, [...merged, ...old.filter(o=>!ids.has(o.id))]);
+    return old.filter(o=>!ids.has(o.id)).length;
+  };
+  const movedDown=mergeList('fVidHowList', carry.how);
+  mergeList('fVidConceptList', carry.concept);
+  mergeList('fVidExampleList', carry.example);
+
+  const esEl=document.getElementById('fEs'); if(!esEl.value.trim() && carry.es) esEl.value=carry.es;
+  if(carry.aliases.length){
+    const al=document.getElementById('fAliases');
+    al.value=parseAliasInput([al.value,...carry.aliases].join(',')).join(', ');
+  }
+  editFormSpecial=[...new Set([...editFormSpecial,...carry.special])];
+  allCategoryDefs().forEach(def=>{
+    const add=carry.picks[def.field]; if(add===undefined) return;
+    if(def.type==='singleselect'){ if(!editFormValues[def.field]) editFormValues[def.field]=add; }
+    else editFormValues[def.field]=[...new Set([...(editFormValues[def.field]||[]), ...add])];
+  });
+  buildModalFields(w);
+
+  const note=document.getElementById('fVidHowMergeNote');
+  if(note){
+    note.innerHTML=`✓ The video you pasted is now <b>Option 1</b> of “${esc(w.en)}”`+
+      (movedDown?` — the ${movedDown} earlier video${movedDown===1?' moved':'s moved'} down to Option 2${movedDown>1?'–'+(movedDown+1):''}`:'')+
+      `. Use the ↑ ↓ buttons to change the order. Nothing is saved until you press <b>Save sign</b>.`;
+    note.classList.add('show');
+  }
+  await suggestFieldsFromInputs({additive:true, altName:ytTitle});
+}
 
 
 /* ══ EDIT MODAL ══ */
@@ -8591,7 +8932,14 @@ window.addVidOption=function(listId, value={id:'',label:'',text:''}){
   const text = typeof value==='string' ? '' : (value.text||'');
   const row=document.createElement('div');
   row.className='vid-opt-row-wrap';
-  row.innerHTML=`<div class="vid-opt-row">
+  row.innerHTML=`<div class="vid-opt-head">
+      <span class="vid-opt-num"></span>
+      <span class="vid-opt-move">
+        <button type="button" class="vid-opt-up" title="Move up (show earlier)" onclick="moveVidOption(this,-1)"><i class="ti ti-arrow-up"></i></button>
+        <button type="button" class="vid-opt-down" title="Move down (show later)" onclick="moveVidOption(this,1)"><i class="ti ti-arrow-down"></i></button>
+      </span>
+    </div>
+    <div class="vid-opt-row">
       <input type="text" class="vid-opt-label" placeholder="Name (optional)" value="${esc(label)}"/>
       <input type="text" class="vid-opt-input" placeholder="e.g. dQw4w9WgXcQ" value="${esc(id)}" oninput="updateVidPreview(this)"/>
       <span class="vid-opt-remove" onclick="removeVidOption(this)" title="Remove option"><i class="ti ti-x"></i></span>
@@ -8600,6 +8948,26 @@ window.addVidOption=function(listId, value={id:'',label:'',text:''}){
     <textarea class="vid-opt-text" placeholder="${esc(VID_TEXT_PLACEHOLDER[listId]||'Text for this video only (optional)')}">${esc(text)}</textarea>`;
   list.appendChild(row);
   updateVidPreview(row.querySelector('.vid-opt-input'));
+  renumberVidOptions(list);
+};
+// Option 1 is the video visitors see first; the order here is the order of the
+// switch buttons on the sign page (and the order saved to Firestore).
+function renumberVidOptions(list){
+  if(!list) return;
+  const rows=[...list.querySelectorAll(':scope > .vid-opt-row-wrap')];
+  rows.forEach((r,i)=>{
+    const n=r.querySelector('.vid-opt-num');
+    if(n){ n.textContent = i===0 ? (rows.length>1?'Option 1 · shown first':'Option 1') : 'Option '+(i+1); n.classList.toggle('first', i===0 && rows.length>1); }
+    const up=r.querySelector('.vid-opt-up'), down=r.querySelector('.vid-opt-down');
+    if(up) up.disabled = i===0;
+    if(down) down.disabled = i===rows.length-1;
+  });
+}
+window.moveVidOption=function(btn,dir){
+  const row=btn.closest('.vid-opt-row-wrap'); const list=row?.parentElement; if(!list) return;
+  if(dir<0 && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
+  else if(dir>0 && row.nextElementSibling) list.insertBefore(row.nextElementSibling, row);
+  renumberVidOptions(list);
 };
 // Shows a click-to-play thumbnail under a Video ID field so admins can
 // tell sign variants apart (e.g. "One-handed" vs "Two-handed") without
@@ -8627,6 +8995,7 @@ window.removeVidOption=function(el){
   // Always leave at least one (possibly empty) row so there's somewhere to type.
   if(list.querySelectorAll('.vid-opt-row-wrap').length>1) row.remove();
   else { row.querySelectorAll('input,textarea').forEach(i=>i.value=''); updateVidPreview(row.querySelector('.vid-opt-input')); }
+  renumberVidOptions(list);
 };
 function setVidOptions(listId, values){
   const list=document.getElementById(listId); list.innerHTML='';
@@ -8701,6 +9070,8 @@ function textFromRowsWithoutVideo(listId){
 window.openAddModal=function(){
   ensureBus250Book().catch(()=>{});
   editingId=null; editFormSpecial=[]; editFormValues={}; lastAutoLetterHand=null; signDataAutoHandValues=[]; selectedSignDataTokenIndex=null;
+  _dupAskedKeys=new Set(); _dupPending=null;
+  document.getElementById('fVidHowMergeNote')?.classList.remove('show');
   document.getElementById('modalTitle').textContent='Add new sign';
   ['fEn','fEs','fAliases','fDesc','fDescConcept','fDescExample'].forEach(id=>document.getElementById(id).value='');
   setVidOptions('fVidHowList', []); setVidOptions('fVidConceptList', []); setVidOptions('fVidExampleList', []);
@@ -8714,6 +9085,7 @@ window.openEditModal=function(id){
   ensureBus250Book().catch(()=>{});
   const w=WORDS.find(x=>x.id===id); if(!w) return;
   editingId=id; editFormSpecial=[...(w.special||[])]; editFormValues={}; lastAutoLetterHand=null; signDataAutoHandValues=[];
+  document.getElementById('fVidHowMergeNote')?.classList.remove('show');
   // Restore the previously-saved signData token choice (if any) so
   // checkSignDataMatch() can pre-select the same radio instead of resetting.
   selectedSignDataTokenIndex = typeof w.signDataTokenIndex==='number' ? w.signDataTokenIndex : null;
