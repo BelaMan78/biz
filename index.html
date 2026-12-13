@@ -8619,6 +8619,26 @@ document.getElementById('fVidHowList')?.addEventListener('paste', (e)=>{
    Option 1 and the old videos move down. Nothing is written until Save sign. */
 let _dupAskedKeys=new Set();   // don't ask twice about the same video + sign(s)
 let _dupPending=null;          // {matches, chosenId, row, videoId, ytTitle}
+// Singular ↔ plural of ONE word: expense/expenses, tax/taxes, liability/liabilities,
+// half/halves, life/lives. Only real plural endings are tried, so "business"/"busines"
+// or "analysis"/"analysi" never count.
+function pluralWordEq(a,b){
+  if(a===b) return true;
+  if(a.length>b.length) [a,b]=[b,a];           // a = shorter (singular), b = longer (plural)
+  if(a.length<2) return false;
+  if(b===a+'s' && !/(s|ss)$/.test(a)) return true;                       // expense → expenses
+  if(b===a+'es' && /(s|x|z|ch|sh|o)$/.test(a)) return true;              // tax → taxes
+  if(/[^aeiou]y$/.test(a) && b===a.slice(0,-1)+'ies') return true;      // liability → liabilities
+  if(/f$/.test(a) && b===a.slice(0,-1)+'ves') return true;               // half → halves
+  if(/fe$/.test(a) && b===a.slice(0,-2)+'ves') return true;              // life → lives
+  return false;
+}
+// Same name except singular/plural, word by word: "fixed expense" ≈ "fixed expenses",
+// "account receivable" ≈ "accounts receivable". (Exact matches are handled separately.)
+function pluralPhraseEq(x,y){
+  const a=String(x||'').split(' '), b=String(y||'').split(' ');
+  return a.length===b.length && a.some((w,i)=>w!==b[i]) && a.every((w,i)=>pluralWordEq(w,b[i]));
+}
 function findExistingSigns(name, videoId){
   const s=String(name||'');
   const full=new Set([termKey(s), termKey(s.replace(/\s*\([^)]*\)\s*/g,' '))].filter(Boolean));
@@ -8626,17 +8646,24 @@ function findExistingSigns(name, videoId){
   const first=termKey(s.split(/\s[|\-–—:•·]\s|\||\s[–—]\s/)[0]||'');
   const keysOf=w=>[w.en,...wordAliases(w)].map(termKey).filter(Boolean);
   const others=WORDS.filter(w=>String(w.id)!==String(editingId));
+  let tryKeys=[...full];
   let named=others.filter(w=>keysOf(w).some(k=>full.has(k)));
-  if(!named.length && first && !full.has(first)) named=others.filter(w=>keysOf(w).includes(first));
+  if(!named.length && first && !full.has(first)){ tryKeys.push(first); named=others.filter(w=>keysOf(w).includes(first)); }
+  // Nothing exact → singular/plural forms (EXPENSES ↔ EXPENSE).
+  let plural=[];
+  if(!named.length) plural=others.filter(w=>keysOf(w).some(k=>tryKeys.some(t=>pluralPhraseEq(t,k))));
   const out=[];
   others.forEach(w=>{
-    const byName=named.includes(w);
+    const byPlural=plural.includes(w);
+    const byName=named.includes(w)||byPlural;
     const byVideo=!!videoId && ['how','concept','example'].some(t=>vidArr(w,t).some(o=>safeYtId(o.id)===videoId));
-    if(byName||byVideo) out.push({w,byName,byVideo});
+    if(byName||byVideo) out.push({w,byName,byPlural,byVideo});
   });
-  // Same video first, then same name.
-  return out.sort((a,b)=>(b.byVideo-a.byVideo)||(b.byName-a.byName));
+  // Same video first, then same name, then singular/plural.
+  return out.sort((a,b)=>(b.byVideo-a.byVideo)||(b.byName-a.byName)||(a.byPlural-b.byPlural));
 }
+// "same video" / "same name" / "singular/plural of the name you entered"
+function dupMatchWhy(m){ return m.byVideo?'same video':(m.byPlural?'singular/plural form':'same name'); }
 async function maybeAskDuplicate(input, videoId, ytTitle){
   const name=document.getElementById('fEn')?.value.trim()||'';
   const matches=findExistingSigns(name, videoId);
@@ -8685,12 +8712,14 @@ function renderDupSignModal(){
   const cur=p.matches.find(m=>String(m.w.id)===String(p.chosenId))||p.matches[0];
   document.getElementById('dupSignIntro').innerHTML = cur.byVideo
     ? `This exact video is already used in <b>“${esc(cur.w.en)}”</b>. Check below before adding it again.`
-    : `<b>“${esc(cur.w.en)}”</b> is already in the dictionary. Compare the video you pasted with what's saved now.`;
+    : cur.byPlural
+      ? `<b>“${esc(cur.w.en)}”</b> is already in the dictionary — it's the singular/plural form of the name you entered. If it's the same sign, add your video to it instead of making a second entry.`
+      : `<b>“${esc(cur.w.en)}”</b> is already in the dictionary. Compare the video you pasted with what's saved now.`;
   const pick=document.getElementById('dupSignPick');
   pick.innerHTML = p.matches.length>1
     ? `<div style="font-size:12px;color:var(--text2);">${p.matches.length} existing signs match — choose which one to compare with:</div>`+
       p.matches.map(m=>`<label><input type="radio" name="dupSignChoice" ${String(m.w.id)===String(p.chosenId)?'checked':''} onchange="dupSignPick(${jsStr(String(m.w.id))})"/>
-        <span><b>${esc(m.w.en)}</b>${m.w.es?` · <i>${esc(m.w.es)}</i>`:''} <span style="color:var(--text3);">— ${m.byVideo?'same video':'same name'}, ${vidArr(m.w,'how').length} How-to-Sign video(s)</span></span></label>`).join('')
+        <span><b>${esc(m.w.en)}</b>${m.w.es?` · <i>${esc(m.w.es)}</i>`:''} <span style="color:var(--text3);">— ${dupMatchWhy(m)}, ${vidArr(m.w,'how').length} How-to-Sign video(s)</span></span></label>`).join('')
     : '';
   const row=p.row;
   const label=row?.querySelector('.vid-opt-label')?.value.trim()||'';
@@ -8724,6 +8753,11 @@ async function mergeAddFormIntoExisting(existingId, ytTitle){
     special:[...editFormSpecial],
     picks:{}
   };
+  // Typed "EXPENSES" but the sign is "EXPENSE" → keep "EXPENSES" as an "Also called" name,
+  // so a visitor searching the plural still finds it. (Title "X | ASL …" → just "X".)
+  const typed=String(document.getElementById('fEn').value||'').split(/\s[|\-–—:•·]\s|\||\s[–—]\s/)[0].replace(/\s*\([^)]*\)\s*/g,' ').trim();
+  if(typed && [w.en,...wordAliases(w)].some(n=>pluralPhraseEq(termKey(typed),termKey(n)))
+     && ![w.en,...wordAliases(w)].some(n=>termKey(n)===termKey(typed))) carry.aliases.push(typed);
   allCategoryDefs().forEach(def=>{ const v=editFormValues[def.field]; if(def.type!=='paragraph' && v && (!Array.isArray(v)||v.length)) carry.picks[def.field]=Array.isArray(v)?[...v]:v; });
 
   openEditModal(existingId);   // loads the existing sign exactly as "Edit" would
@@ -9195,6 +9229,9 @@ window.saveSign=async function(){
   if(badVid){ showToast('“'+badVid.id+'” is not a valid YouTube link or 11-character video ID.'); return; }
   if(!editingId && WORDS.some(x=>(x.en||'').trim().toLowerCase()===en.toLowerCase())){
     if(!confirm('A sign named “'+en+'” already exists. Add another entry with the same name?')) return;
+  } else if(!editingId){
+    const near=WORDS.find(x=>[x.en,...wordAliases(x)].some(n=>pluralPhraseEq(termKey(en),termKey(n))));
+    if(near && !confirm('“'+near.en+'” is already in the dictionary (singular/plural of “'+en+'”). Add “'+en+'” as a separate new sign anyway?\n\nTip: Cancel, then add “'+en+'” to “Also called” on “'+near.en+'” if it is the same sign.')) return;
   }
   allCategoryDefs().forEach(def=>{ data[def.field]=editFormValues[def.field] ?? (def.type==='singleselect'?'':[]); });
 
