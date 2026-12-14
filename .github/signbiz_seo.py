@@ -198,6 +198,43 @@ def read_site_look(index_html):
             "gal": img("header-gallaudet-logo"), "galfoot": img("site-footer-gallaudet-logo")}
 
 
+def read_default_aliases(index_html):
+    """Built-in "Also called" names (DEFAULT_ALIASES in js/app.js, or inside an older
+    single-file index.html). Like wordAliases() on the site, they apply only to a sign
+    that has no aliases list of its own in Firebase."""
+    if not index_html:
+        return {}
+    base = os.path.dirname(os.path.abspath(index_html))
+    for p in (os.path.join(base, "js", "app.js"), index_html):
+        if not os.path.isfile(p):
+            continue
+        m = re.search(r"const DEFAULT_ALIASES\s*=\s*\{(.*?)\n\};", open(p, encoding="utf-8").read(), re.S)
+        if m:
+            out = {}
+            for sid, arr in re.findall(r'"([^"]+)"\s*:\s*(\[[^\]]*\])', m.group(1)):
+                try:
+                    out[sid] = [str(a).strip() for a in json.loads(arr) if str(a).strip()]
+                except ValueError:
+                    pass
+            return out
+    return {}
+
+
+def alias_nice(a):
+    """An "Also called" name for display: abbreviations stay in capitals (AGI, not Agi)."""
+    return a if re.fullmatch(r"[A-Z0-9&]{2,6}", a) else nice(a)
+
+
+def is_plural_of(alias, base):
+    a, b = alias.upper(), base.upper()
+    return a in (b + "S", b + "ES")
+
+
+def short_names(aliases, base):
+    """Abbreviations worth putting in the page title, e.g. APR, CD, FSA (not already in the word)."""
+    return [a for a in aliases if re.fullmatch(r"[A-Z0-9&]{2,6}", a) and not re.search(r"\b" + re.escape(a) + r"\b", base.upper())]
+
+
 def write_assets(look, out):
     if not look:
         return
@@ -258,6 +295,10 @@ def main(signs_path, out, index_html=None, senses_path=None):
     words = [w for w in words if not w.get("_hidden") and vids(w, "how")]   # same rule as the live site
     look = read_site_look(index_html)
     write_assets(look, out)
+    default_aliases = read_default_aliases(index_html)
+    for w in words:
+        if not isinstance(w.get("aliases"), list):     # same rule as wordAliases() on the site
+            w["aliases"] = default_aliases.get(w["id"], [])
 
     senses = {}
     if senses_path and os.path.exists(senses_path):
@@ -357,6 +398,12 @@ def main(signs_path, out, index_html=None, senses_path=None):
         cats = sorted({c for w in g for c in w.get("cat") or []})
         es = next((w.get("es", "").strip() for w in g if w.get("es", "").strip()), "")
         aliases = sorted({a for w in g for a in (w.get("aliases") or []) if a and a.upper() != base.upper()})
+        # Other names people search for (APR, CD…): in the title, description, intro and
+        # structured data, so a search for the other name also finds this page.
+        also_names = [alias_nice(a) for a in aliases if not is_plural_of(a, base)]
+        also = f" (also called {', '.join(also_names[:3])})" if also_names else ""
+        abbr = short_names(aliases, base)
+        abbr_t = f" ({', '.join(abbr[:2])})" if abbr else ""
         defs = [d for w in g for d in texts(w, "concept", "descConcept")]
         multi = len(g) > 1
         labels = [senses[w["id"]] for w in g if w["id"] in senses]
@@ -374,7 +421,7 @@ def main(signs_path, out, index_html=None, senses_path=None):
 
         def card(active):
             if multi:
-                intro = (f"{name} has {len(g)} different signs in American Sign Language, depending on the meaning"
+                intro = (f"{name}{also} has {len(g)} different signs in American Sign Language, depending on the meaning"
                          + (f" ({'; '.join(labels)})" if labels else "") + ".")
                 mbar = ('<div class="meaning-bar"><p class="meaning-bar-title"><i class="ti ti-list-numbers"></i> '
                         f'This word has {len(g)} signs, depending on the meaning:</p><div class="meaning-bar-list">'
@@ -382,23 +429,23 @@ def main(signs_path, out, index_html=None, senses_path=None):
                                   f'{esc(senses.get(w["id"]) or f"Sign {k}")}</button>' for k, w in enumerate(g, 1))
                         + "</div></div>")
             else:
-                intro, mbar = f"How to sign {name} in American Sign Language (ASL).", ""
+                intro, mbar = f"How to sign {name}{also} in American Sign Language (ASL).", ""
             blocks = "".join(meaning_block(w, k, active, name, senses.get(w["id"])) for k, w in enumerate(g, 1))
             return (crumbs(cats) + '<div class="detail-card">'
                     + '<div class="entry-header-row"><div class="entry-title-block">'
                     + f'<h1 class="entry-en">{esc(name)}</h1>' + (f'<p class="entry-es">{esc(es)}</p>' if es else "")
-                    + (f'<p class="entry-aliases"><span>Also called:</span> {esc(", ".join(nice(a) for a in aliases))}</p>' if aliases else "")
+                    + (f'<p class="entry-aliases"><span>Also called:</span> {esc(", ".join(alias_nice(a) for a in aliases))}</p>' if aliases else "")
                     + "</div></div>"
                     + f'<p class="seo-intro">{esc(intro)} From SignBiz, the business and finance ASL dictionary of Gallaudet University.</p>'
                     + mbar + blocks + related_html + "</div>")
 
-        title = f"{name} in ASL (American Sign Language) | SignBiz"
+        title = f"{name}{abbr_t} in ASL (American Sign Language) | SignBiz"
         if multi:
-            title = f"{name} in ASL — {len(g)} Signs by Meaning | SignBiz"
-            desc = clip(f"How to sign {name} in ASL: {len(g)} different signs depending on the meaning"
+            title = f"{name}{abbr_t} in ASL — {len(g)} Signs by Meaning | SignBiz"
+            desc = clip(f"How to sign {name}{also} in ASL: {len(g)} different signs depending on the meaning"
                         + (f" ({'; '.join(labels)})" if labels else "") + f". Video sign language dictionary for {', '.join(cats) or 'business'}.")
         else:
-            desc = clip(f"How to sign {name} in ASL. " + (defs[0] + " " if defs else "")
+            desc = clip(f"How to sign {name}{also} in ASL. " + (defs[0] + " " if defs else "")
                         + f"Video sign language dictionary for {', '.join(cats) or 'business'}.")
         jsonld = [
             {"@context": "https://schema.org", "@type": "DefinedTerm", "name": f"{name} (ASL sign)",
@@ -408,6 +455,8 @@ def main(signs_path, out, index_html=None, senses_path=None):
              "inDefinedTermSet": {"@type": "DefinedTermSet", "name": "SignBiz — Business Sign Language Dictionary", "url": SITE + "/"}},
             breadcrumb_ld([("SignBiz", "/"), ("All signs", "/signs/"), (name, path)]),
         ]
+        if aliases:
+            jsonld[0]["alternateName"] = [alias_nice(a) for a in aliases]
         og = f"https://i.ytimg.com/vi/{vids(g[0], 'how')[0]['id']}/hqdefault.jpg"
         write(path, page(look, title, desc, path, card(1), jsonld, og, active="dict"))
         urls.append(path)
@@ -441,9 +490,18 @@ def main(signs_path, out, index_html=None, senses_path=None):
 
     # ── A–Z index ──
     letters = collections.defaultdict(list)
-    for b in sorted(groups, key=lambda x: x.upper()):
-        k = slugify(b)[:1].upper()
-        letters[k if k.isalpha() else "#"].append(b)
+    # Every word, plus its other names ("APR (Annual Percentage Rate)") linking to the word's page.
+    entries = [(b.upper(), nice(b), slug_of[b]) for b in groups]
+    taken = {b.upper() for b in groups}
+    for b, g in groups.items():
+        for a in sorted({a for w in g for a in (w.get("aliases") or []) if a}):
+            if a.upper() in taken or is_plural_of(a, b):
+                continue
+            taken.add(a.upper())
+            entries.append((a.upper(), f"{alias_nice(a)} ({nice(b)})", slug_of[b]))
+    for key, label, sl in sorted(entries, key=lambda e: e[0]):
+        k = slugify(key)[:1].upper()
+        letters[k if k.isalpha() else "#"].append((label, sl))
     body = ('<nav class="seo-crumbs"><a href="/">SignBiz</a> › All signs</nav><div class="detail-card">'
             '<div class="entry-header-row"><div class="entry-title-block"><h1 class="entry-en">Business &amp; Finance Signs in ASL (A–Z)</h1>'
             f'<p class="seo-count">{len(groups)} signs</p></div></div>'
@@ -452,7 +510,7 @@ def main(signs_path, out, index_html=None, senses_path=None):
                 for c, s in cat_slug.items()) + "</div>"
             + '<div class="seo-letters">' + "".join(f'<a class="vid-opt-btn" style="text-decoration:none" href="#l-{k}">{k}</a>' for k in letters) + "</div>"
             + "".join(f'<h2 class="seo-group-h" id="l-{k}">{k}</h2><div class="entry-related-list">' + "".join(
-                f'<a class="entry-related-chip" href="/sign/{slug_of[b]}/">{esc(nice(b))}</a>' for b in bs) + "</div>" for k, bs in letters.items())
+                f'<a class="entry-related-chip" href="/sign/{sl}/">{esc(label)}</a>' for label, sl in bs) + "</div>" for k, bs in letters.items())
             + "</div>")
     write("/signs/", page(look, "Business & Finance ASL Signs A–Z | SignBiz",
                           f"{len(groups)} business and finance signs in American Sign Language (ASL) with video — taxes, banking, investing, insurance, credit and more.",
