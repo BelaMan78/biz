@@ -151,7 +151,92 @@ a.entry-related-chip{text-decoration:none;display:inline-block;}
 .seo-group-h{font-size:15px;font-weight:600;color:var(--text);margin:18px 0 8px;}
 .seo-count{font-size:12px;color:var(--text3);}
 a.meaning-btn{text-decoration:none;display:inline-block;}
+.seo-search{position:relative;margin:0 0 14px;}
+.seo-search>i{position:absolute;left:14px;top:23px;transform:translateY(-50%);font-size:18px;color:var(--text3);pointer-events:none;}
+.seo-search input{width:100%;box-sizing:border-box;height:46px;padding:0 14px 0 42px;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--border2);border-radius:var(--r-lg);outline:none;-webkit-appearance:none;appearance:none;}
+.seo-search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-light);}
+.seo-ac{display:none;position:absolute;left:0;right:0;top:50px;z-index:50;background:var(--bg);border:1px solid var(--border2);border-radius:var(--r-lg);box-shadow:0 10px 30px rgba(0,0,0,0.14);overflow:hidden;max-height:70vh;overflow-y:auto;}
+.seo-ac.show{display:block;}
+.seo-ac a{display:block;padding:10px 14px;color:var(--text);text-decoration:none;font-size:15px;font-weight:500;border-top:1px solid var(--border);}
+.seo-ac a:first-child{border-top:none;}
+.seo-ac a span{display:block;font-size:12px;font-weight:400;color:var(--text3);margin-top:2px;}
+.seo-ac a:hover,.seo-ac a.active{background:var(--bg2);}
+.seo-ac a.seo-ac-more{font-size:13px;color:var(--accent);}
+.seo-ac-none{padding:12px 14px;font-size:14px;color:var(--text3);}
+.seo-none{font-size:14px;color:var(--text3);margin:16px 0 4px;}
+.seo-az [hidden]{display:none!important;}
 """
+
+# Search box on every SEO page. It only searches the SEO word pages (/sign/…/): the list of
+# words is in /seo-assets/search.json, downloaded the first time someone uses the box.
+# Word and topic pages: a list of suggestions under the box. A–Z page: the list filters itself.
+SEARCH_HTML = ('<form class="seo-search" role="search" action="/signs/" method="get"><i class="ti ti-search"></i>'
+               '<input type="search" id="seoSearch" name="q" placeholder="Search signs… (e.g. budget, APR, presupuesto)" '
+               'autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search signs" '
+               'role="combobox" aria-autocomplete="list" aria-controls="seoAc" aria-expanded="false">'
+               '<div class="seo-ac" id="seoAc" role="listbox"></div></form>')
+
+SEARCH_JS = r"""<script>
+(function(){
+var inp=document.getElementById('seoSearch'),ac=document.getElementById('seoAc');if(!inp)return;
+var az=document.querySelector('.seo-az'),none=document.getElementById('seoNone'),letters=az&&az.querySelectorAll('.seo-letters,.entry-tags');
+var chips=az?[].slice.call(az.querySelectorAll('.entry-related-list a.entry-related-chip')):[];
+// A match in the middle of a word ("surTAX") counts for the English name; for Spanish and other
+// names only from 4 letters (so "apr" does not find contrAPRestación).
+var data=null,loading=null,failed=false,last=[],sel=-1;
+function fold(s){s=String(s||'');try{s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');}catch(e){}
+ return s.toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').replace(/^ +| +$/g,'');}
+function h(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function load(){if(data)return Promise.resolve(data);
+ if(!loading)loading=fetch('/seo-assets/search.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(d){
+  data=d.map(function(e){return {n:e[0],s:e[1],es:e[2]||'',al:e[3]||[],k:[e[0],e[2]].concat(e[3]||[]).filter(Boolean).map(fold)};});failed=false;return data;
+ }).catch(function(){loading=null;failed=true;});
+ return loading;}
+function score(e,q,toks){var b=9;for(var i=0;i<e.k.length;i++){var k=e.k[i],v=9;
+  if(k===q)v=0;else if(k.indexOf(q)===0)v=1;else if((' '+k).indexOf(' '+q)!==-1)v=2;else if((i===0||q.length>3)&&k.indexOf(q)!==-1)v=3;
+  else if(toks.length>1&&toks.every(function(t){return k.indexOf(t)!==-1;}))v=4;
+  if(v<b)b=v;}return b;}
+function find(q){if(!q||!data)return [];var toks=q.split(' '),r=[];
+ data.forEach(function(e){var s=score(e,q,toks);if(s<9)r.push([s,e]);});
+ r.sort(function(a,b){return a[0]-b[0]||a[1].n.length-b[1].n.length||(a[1].n<b[1].n?-1:a[1].n>b[1].n?1:0);});
+ return r.map(function(x){return x[1];});}
+function go(href){if(href)location.href=href;}
+function close(){ac.classList.remove('show');inp.setAttribute('aria-expanded','false');sel=-1;}
+function items(){return [].slice.call(ac.querySelectorAll('a'));}
+function mark(){items().forEach(function(a,i){a.classList.toggle('active',i===sel);if(i===sel)a.scrollIntoView({block:'nearest'});});}
+function filterAz(q){var set={},any=0;last.forEach(function(e){set[e.s]=1;});
+ chips.forEach(function(c){var m=/^\/sign\/([^\/]+)\//.exec(c.getAttribute('href')||'');
+  var ok=!q||(data?!!(m&&set[m[1]]):fold(c.textContent).indexOf(q)!==-1);c.hidden=!ok;if(ok)any++;});
+ [].forEach.call(az.querySelectorAll('.seo-group-h'),function(hd){var list=hd.nextElementSibling;
+  var vis=!!(list&&list.querySelector('a.entry-related-chip:not([hidden])'));hd.hidden=!vis;if(list)list.hidden=!vis;});
+ [].forEach.call(letters,function(x){x.hidden=!!q;});
+ if(none){none.hidden=!q||any>0;none.textContent=failed?'Search is not available right now. Please try again later.':'No signs found.';}}
+function render(){var q=fold(inp.value);last=find(q);
+ if(az){filterAz(q);return;}
+ if(!q){close();return;}
+ var top=last.slice(0,8),html=top.map(function(e,i){
+  var sub=[e.es].concat(e.al.length?['Also: '+e.al.join(', ')]:[]).filter(Boolean).join(' · ');
+  return '<a role="option" id="seoAc'+i+'" href="/sign/'+e.s+'/">'+h(e.n)+(sub?'<span>'+h(sub)+'</span>':'')+'</a>';}).join('');
+ if(!top.length)html='<div class="seo-ac-none">'+(failed?'Search is not available right now.':data?'No signs found.':'Loading…')+'</div>';
+ else if(last.length>8)html+='<a class="seo-ac-more" href="/signs/?q='+encodeURIComponent(inp.value)+'">See all '+last.length+' results</a>';
+ ac.innerHTML=html;ac.classList.add('show');inp.setAttribute('aria-expanded','true');sel=-1;}
+function update(){render();if(!data&&!failed&&fold(inp.value))load().then(render);}
+inp.addEventListener('focus',function(){load().then(function(){if(fold(inp.value))render();});if(!az&&fold(inp.value))render();});
+inp.addEventListener('input',function(){failed=false;update();});
+inp.addEventListener('keydown',function(e){
+ if(e.key==='Escape'){if(az){inp.value='';render();}else close();return;}
+ if(az){if(e.key==='Enter'){e.preventDefault();load().then(function(){render();
+   var f=last[0]?'/sign/'+last[0].s+'/':(chips.filter(function(c){return !c.hidden;})[0]||{}).href;if(fold(inp.value))go(f);});}return;}
+ var it=items();
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!ac.classList.contains('show'))render();it=items();if(!it.length)return;e.preventDefault();
+  sel=e.key==='ArrowDown'?(sel+1)%it.length:(sel<=0?it.length-1:sel-1);mark();return;}
+ if(e.key==='Enter'){e.preventDefault();if(sel>=0&&it[sel]){go(it[sel].href);return;}
+  load().then(function(){render();if(last[0])go('/sign/'+last[0].s+'/');});}});
+document.addEventListener('click',function(e){if(!e.target.closest('.seo-search'))close();});
+var m=/[?&]q=([^&#]*)/.exec(location.search);
+if(az&&m){try{inp.value=decodeURIComponent(m[1].replace(/\+/g,' '));}catch(x){}update();load().then(render);}
+})();
+</script>"""
 
 PAGE_JS = """<script>
 (function(){
@@ -286,7 +371,7 @@ def page(look, title, desc, path, body, jsonld, og_image=None, canonical=None, a
 <link rel="stylesheet" href="/{ASSETS}/signbiz.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 {ld}</head>
-<body>{header_html(look, active)}<main class="seo-main">{body}</main>{footer_html(look)}{PAGE_JS}</body></html>"""
+<body>{header_html(look, active)}<main class="seo-main">{SEARCH_HTML}{body}</main>{footer_html(look)}{PAGE_JS}{SEARCH_JS}</body></html>"""
 
 
 # ───────────────────────── build ─────────────────────────
@@ -392,6 +477,7 @@ def main(signs_path, out, index_html=None, senses_path=None):
 
     # ── word pages ──
     variant_pages = 0
+    search_idx = []     # → /seo-assets/search.json, for the search box
     for base, g in groups.items():
         name = nice(base)
         path = f"/sign/{slug_of[base]}/"
@@ -434,10 +520,10 @@ def main(signs_path, out, index_html=None, senses_path=None):
             # The abbreviation goes in the heading ("Annual Percentage Rate (APR)"), so the
             # "Also called" line only lists the other names (and is left out if there are none).
             other_names = [a for a in aliases if a not in abbr[:2]]
-            # Top-right button back to the SignBiz home page — same style as the
+            # Top-right button to the A–Z list of all signs (/signs/) — same style as the
             # Previous / Next buttons on the dictionary's word card.
-            home_btn = ('<div class="entry-nav-buttons"><a class="entry-nav-btn" href="/">'
-                        '<i class="ti ti-home"></i> SignBiz Home</a></div>')
+            home_btn = ('<div class="entry-nav-buttons"><a class="entry-nav-btn" href="/signs/">'
+                        '<i class="ti ti-list"></i> All Signs A–Z</a></div>')
             return (crumbs(cats) + '<div class="detail-card">'
                     + '<div class="entry-header-row"><div class="entry-title-block">'
                     + f'<h1 class="entry-en">{esc(name)}{esc(abbr_t)}</h1>' + (f'<p class="entry-es">{esc(es)}</p>' if es else "")
@@ -464,6 +550,7 @@ def main(signs_path, out, index_html=None, senses_path=None):
         ]
         if aliases:
             jsonld[0]["alternateName"] = [alias_nice(a) for a in aliases]
+        search_idx.append([name + abbr_t, slug_of[base], es, [alias_nice(a) for a in aliases]])
         og = f"https://i.ytimg.com/vi/{vids(g[0], 'how')[0]['id']}/hqdefault.jpg"
         write(path, page(look, title, desc, path, card(1), jsonld, og, active="dict"))
         urls.append(path)
@@ -509,12 +596,13 @@ def main(signs_path, out, index_html=None, senses_path=None):
     for key, label, sl in sorted(entries, key=lambda e: e[0]):
         k = slugify(key)[:1].upper()
         letters[k if k.isalpha() else "#"].append((label, sl))
-    body = ('<nav class="seo-crumbs"><a href="/">SignBiz</a> › All signs</nav><div class="detail-card">'
+    body = ('<nav class="seo-crumbs"><a href="/">SignBiz</a> › All signs</nav><div class="detail-card seo-az">'
             '<div class="entry-header-row"><div class="entry-title-block"><h1 class="entry-en">Business &amp; Finance Signs in ASL (A–Z)</h1>'
             f'<p class="seo-count">{len(groups)} signs</p></div></div>'
             '<div class="entry-tags">' + "".join(
                 f'<a class="pill" style="background:{color_for("Category" + c)[0]};color:{color_for("Category" + c)[1]};text-decoration:none" href="/topic/{s}/">{esc(c)}</a>'
                 for c, s in cat_slug.items()) + "</div>"
+            + '<p class="seo-none" id="seoNone" hidden>No signs found.</p>'
             + '<div class="seo-letters">' + "".join(f'<a class="vid-opt-btn" style="text-decoration:none" href="#l-{k}">{k}</a>' for k in letters) + "</div>"
             + "".join(f'<h2 class="seo-group-h" id="l-{k}">{k}</h2><div class="entry-related-list">' + "".join(
                 f'<a class="entry-related-chip" href="/sign/{sl}/">{esc(label)}</a>' for label, sl in bs) + "</div>" for k, bs in letters.items())
@@ -522,6 +610,8 @@ def main(signs_path, out, index_html=None, senses_path=None):
     write("/signs/", page(look, "Business & Finance ASL Signs A–Z | SignBiz",
                           f"{len(groups)} business and finance signs in American Sign Language (ASL) with video — taxes, banking, investing, insurance, credit and more.",
                           "/signs/", body, [], active="dict"))
+
+    write(f"/{ASSETS}/search.json", json.dumps(search_idx, ensure_ascii=False, separators=(",", ":")))
 
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     sm += [f"  <url><loc>{esc(SITE + u)}</loc><lastmod>{TODAY}</lastmod></url>" for u in urls]
