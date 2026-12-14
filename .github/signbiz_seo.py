@@ -2,10 +2,10 @@
 """
 SignBiz SEO pages — one page per word that Google can index, in the SAME look as
 the SignBiz website (same CSS, logos, header, footer and word-page layout, all
-taken from index.html at build time).
+taken from index.html and its images/ folder at build time).
 
 Builds:  sign/<word>/ (+ sign/<word>/2/, /3/ … for other meanings), topic/<category>/,
-         signs/ (A–Z), seo-assets/ (CSS + logos copied from index.html), sitemap.xml, robots.txt
+         signs/ (A–Z), seo-assets/ (CSS from index.html + logos from images/), sitemap.xml, robots.txt
 
 Manual:     python3 signbiz_seo.py signs.json OUT_DIR [index.html]
 Automatic:  python3 .github/signbiz_seo.py SITE_DIR      (used by .github/workflows/update-seo.yml:
@@ -38,7 +38,7 @@ def slugify(s):
 
 
 def url_slug(s):
-    """Same as urlSlug() in index.html."""
+    """Same as urlSlug() in js/app.js."""
     s = unicodedata.normalize("NFKD", str(s or ""))
     s = "".join(c for c in s if not unicodedata.combining(c)).lower()
     return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
@@ -50,7 +50,7 @@ NAV = list(DEFAULT_NAV)   # replaced by the site's own menu when it can be read 
 
 
 def sign_param(w):
-    """Same as signSlug() in index.html → /?sign=accident-2"""
+    """Same as signSlug() in js/app.js → /?sign=accident-2"""
     s = unicodedata.normalize("NFKD", str(w.get("en") or ""))
     s = "".join(c for c in s if not unicodedata.combining(c)).lower()
     s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")
@@ -103,7 +103,7 @@ def texts(w, kind, field):
 
 
 def color_for(s):
-    """Same pill colours as colorFor() in index.html."""
+    """Same pill colours as colorFor() in js/app.js."""
     def i32(x):
         x &= 0xFFFFFFFF
         return x - (1 << 32) if x >= (1 << 31) else x
@@ -176,14 +176,24 @@ document.addEventListener('click',function(e){
 
 
 def read_site_look(index_html):
-    """CSS + logos from index.html, so these pages always look like the site."""
+    """CSS from index.html + logos (images/ files, or embedded in older index.html), so these pages always look like the site."""
     if not index_html or not os.path.exists(index_html):
         return None
     s = open(index_html, encoding="utf-8").read()
     css = s[s.index("<style>") + 7: s.index("</style>")]
     def img(cls):
+        # Older index.html: the picture is embedded in the page (data:image/…;base64,…).
         m = re.search(r'<img class="' + re.escape(cls) + r'"[^>]*src="data:image/(\w+);base64,([A-Za-z0-9+/=]+)"', s)
-        return (m.group(1), base64.b64decode(m.group(2))) if m else None
+        if m:
+            return (m.group(1), base64.b64decode(m.group(2)))
+        # Current index.html: the picture is its own file next to it (e.g. images/signbiz-logo.png).
+        m = re.search(r'<img class="' + re.escape(cls) + r'"[^>]*src="([^":]+\.(png|jpe?g|webp|gif|svg))"', s)
+        if m:
+            p = os.path.join(os.path.dirname(os.path.abspath(index_html)), m.group(1).lstrip("/"))
+            if os.path.isfile(p):
+                return (m.group(2).lower(), open(p, "rb").read())
+            print(f"Warning: logo file not found: {p}")
+        return None
     return {"css": css + EXTRA_CSS, "logo": img("signbiz-logo-icon"),
             "gal": img("header-gallaudet-logo"), "galfoot": img("site-footer-gallaudet-logo")}
 
@@ -459,7 +469,7 @@ def main(signs_path, out, index_html=None, senses_path=None):
 
 # ───────────────────────── automatic update (GitHub Actions) ─────────────────────────
 PROJECT = "bizproject-cfdbc"
-API_KEY = "AIzaSyDnHkZxAo-Q8LKOV6dSzCojfz9ZwlTKIaA"   # the same public web key as in index.html
+API_KEY = "AIzaSyDnHkZxAo-Q8LKOV6dSzCojfz9ZwlTKIaA"   # the same public web key as in js/app.js
 FIRESTORE = os.environ.get("SIGNBIZ_FIRESTORE_BASE",
                            f"https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/documents")
 SEO_PARTS = ("sign", "topic", "signs", ASSETS)
@@ -511,7 +521,7 @@ def fetch_nav():
         if not _val(site.get("tooBig")):
             saved = (json.loads(_val(site.get("json")) or "{}").get("navOrder") or {}).get("items")
             if isinstance(saved, list) and saved:
-                # Same as loadNavOrder() in index.html: old 'about' key → 'aboutus', and any
+                # Same as loadNavOrder() in js/app.js: old 'about' key → 'aboutus', and any
                 # fixed item missing from the saved order is added ('resources' right before 'aboutus').
                 order = [dict(e, key="aboutus") if (e or {}).get("type") == "fixed" and e.get("key") == "about" else e for e in saved]
                 have = {e.get("key") for e in order if (e or {}).get("type") == "fixed"}
