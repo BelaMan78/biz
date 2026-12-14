@@ -431,11 +431,18 @@ def main(signs_path, out, index_html=None, senses_path=None):
             else:
                 intro, mbar = f"How to sign {name}{also} in American Sign Language (ASL).", ""
             blocks = "".join(meaning_block(w, k, active, name, senses.get(w["id"])) for k, w in enumerate(g, 1))
+            # The abbreviation goes in the heading ("Annual Percentage Rate (APR)"), so the
+            # "Also called" line only lists the other names (and is left out if there are none).
+            other_names = [a for a in aliases if a not in abbr[:2]]
+            # Top-right button back to the SignBiz home page — same style as the
+            # Previous / Next buttons on the dictionary's word card.
+            home_btn = ('<div class="entry-nav-buttons"><a class="entry-nav-btn" href="/">'
+                        '<i class="ti ti-home"></i> SignBiz Home</a></div>')
             return (crumbs(cats) + '<div class="detail-card">'
                     + '<div class="entry-header-row"><div class="entry-title-block">'
-                    + f'<h1 class="entry-en">{esc(name)}</h1>' + (f'<p class="entry-es">{esc(es)}</p>' if es else "")
-                    + (f'<p class="entry-aliases"><span>Also called:</span> {esc(", ".join(alias_nice(a) for a in aliases))}</p>' if aliases else "")
-                    + "</div></div>"
+                    + f'<h1 class="entry-en">{esc(name)}{esc(abbr_t)}</h1>' + (f'<p class="entry-es">{esc(es)}</p>' if es else "")
+                    + (f'<p class="entry-aliases"><span>Also called:</span> {esc(", ".join(alias_nice(a) for a in other_names))}</p>' if other_names else "")
+                    + "</div>" + home_btn + "</div>"
                     + f'<p class="seo-intro">{esc(intro)} From SignBiz, the business and finance ASL dictionary of Gallaudet University.</p>'
                     + mbar + blocks + related_html + "</div>")
 
