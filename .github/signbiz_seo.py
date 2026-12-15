@@ -233,8 +233,32 @@ inp.addEventListener('keydown',function(e){
  if(e.key==='Enter'){e.preventDefault();if(sel>=0&&it[sel]){go(it[sel].href);return;}
   load().then(function(){render();if(last[0])go('/sign/'+last[0].s+'/');});}});
 document.addEventListener('click',function(e){if(!e.target.closest('.seo-search'))close();});
+window.seoSearch={load:load,find:function(v){return find(fold(v));},fold:fold};
 var m=/[?&]q=([^&#]*)/.exec(location.search);
 if(az&&m){try{inp.value=decodeURIComponent(m[1].replace(/\+/g,' '));}catch(x){}update();load().then(render);}
+})();
+</script>"""
+
+# 404.html — GitHub Pages shows it for any address that does not exist. When a word was renamed
+# before this script kept a list of old addresses (e.g. /sign/annual-percentage-rate-apr/), it finds
+# the word's new page by its name + other names and goes there; otherwise it shows close matches.
+NOT_FOUND_JS = r"""<script>
+(function(){
+var S=window.seoSearch;if(!S)return;
+function slug(v){v=String(v||'');try{v=v.normalize('NFKD');}catch(e){}return v.replace(/[^\x00-\x7f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');}
+var m=/^\/sign\/([^\/]+)(?:\/(\d+))?\/?/.exec(location.pathname);if(!m)return;
+var here=m[1];try{here=decodeURIComponent(here);}catch(e){}
+if(m[2]){location.replace('/sign/'+m[1]+'/'+location.search+location.hash);return;}
+var old=slug(here),list=document.getElementById('nfList');
+S.load().then(function(d){if(!d)return;var hit=null;
+ d.forEach(function(e){if(hit)return;var base=e.n.replace(/\s+\([^)]*\)$/,''),keys=[e.s,slug(e.n),slug(base)];
+  e.al.forEach(function(a){keys.push(slug(base+' '+a),slug(a+' '+base));});
+  if(keys.indexOf(old)!==-1)hit=e;});
+ if(hit&&hit.s!==m[1]){location.replace('/sign/'+hit.s+'/'+location.search+location.hash);return;}
+ var w=old.split('-'),r=[];while(w.length&&!r.length){r=S.find(w.join(' '));w.pop();}
+ if(list&&r.length){list.innerHTML='<p class="entry-related-title"><i class="ti ti-search"></i> Did you mean:</p><div class="entry-related-list">'+r.slice(0,12).map(function(e){
+  return '<a class="entry-related-chip" href="/sign/'+e.s+'/">'+e.n.replace(/[&<>"]/g,'')+'</a>';}).join('')+'</div>';}
+});
 })();
 </script>"""
 
@@ -357,7 +381,7 @@ def footer_html(look):
             f'</div></footer>')
 
 
-def page(look, title, desc, path, body, jsonld, og_image=None, canonical=None, active=""):
+def page(look, title, desc, path, body, jsonld, og_image=None, canonical=None, active="", extra_js="", head=""):
     url = SITE + (canonical or path)
     ld = "".join(f'<script type="application/ld+json">{json.dumps(j, ensure_ascii=False)}</script>' for j in jsonld)
     img = f'<meta property="og:image" content="{esc(og_image)}">' if og_image else ""
@@ -366,16 +390,16 @@ def page(look, title, desc, path, body, jsonld, og_image=None, canonical=None, a
 <title>{esc(title)}</title><meta name="description" content="{esc(desc)}"><link rel="canonical" href="{esc(url)}">
 <meta property="og:type" content="website"><meta property="og:site_name" content="SignBiz"><meta property="og:url" content="{esc(url)}">
 <meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}">{img}
-<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:card" content="summary_large_image">{head}
 <script>document.documentElement.classList.add('seo-js');</script>
 <link rel="stylesheet" href="/{ASSETS}/signbiz.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 {ld}</head>
-<body>{header_html(look, active)}<main class="seo-main">{SEARCH_HTML}{body}</main>{footer_html(look)}{PAGE_JS}{SEARCH_JS}</body></html>"""
+<body>{header_html(look, active)}<main class="seo-main">{SEARCH_HTML}{body}</main>{footer_html(look)}{PAGE_JS}{SEARCH_JS}{extra_js}</body></html>"""
 
 
 # ───────────────────────── build ─────────────────────────
-def main(signs_path, out, index_html=None, senses_path=None):
+def main(signs_path, out, index_html=None, senses_path=None, old_slug_ids=None):
     words = json.load(open(signs_path, encoding="utf-8"))
     words = [w for w in words if not w.get("_hidden") and vids(w, "how")]   # same rule as the live site
     look = read_site_look(index_html)
@@ -613,13 +637,46 @@ def main(signs_path, out, index_html=None, senses_path=None):
 
     write(f"/{ASSETS}/search.json", json.dumps(search_idx, ensure_ascii=False, separators=(",", ":")))
 
+    # ── old addresses of renamed words ──
+    # slug-ids.json remembers which word(s) every /sign/<address>/ was for. When a word gets a new
+    # address (its English name changed), its old address becomes a small page that sends visitors
+    # and Google straight to the new one. A word that was deleted gets no such page (→ 404.html).
+    slug_ids = dict(old_slug_ids or {})
+    slug_ids.update({slug_of[b]: sorted(w["id"] for w in g) for b, g in groups.items()})
+    slug_ids = dict(sorted(slug_ids.items()))
+    now_slug = {w["id"]: slug_of[b] for b, g in groups.items() for w in g}
+    current = set(slug_of.values())
+    moved = 0
+    for old, ids in slug_ids.items():
+        to = next((now_slug[i] for i in ids if i in now_slug), None)
+        if old in current or not to or to == old or not re.fullmatch(r"[a-z0-9-]+", old):
+            continue
+        new = f"/sign/{to}/"
+        write(f"/sign/{old}/", f'''<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>This sign has moved | SignBiz</title>
+<link rel="canonical" href="{esc(SITE + new)}"><meta http-equiv="refresh" content="0; url={esc(new)}">
+<script>location.replace({json.dumps(new)}+location.search+location.hash);</script></head>
+<body><p>This sign has moved to <a href="{esc(new)}">{esc(SITE + new)}</a>.</p></body></html>
+''')
+        moved += 1
+    write(f"/{ASSETS}/slug-ids.json", json.dumps(slug_ids, ensure_ascii=False, separators=(",", ":")))
+
+    # ── 404 page ──
+    nf = ('<div class="detail-card"><div class="entry-header-row"><div class="entry-title-block">'
+          '<h1 class="entry-en">Page not found</h1></div></div>'
+          '<p class="seo-intro">This page does not exist or has moved. Search for the sign above, '
+          'or see <a href="/signs/">all signs A–Z</a>.</p><div class="entry-related" id="nfList"></div></div>')
+    write("/404.html", "<!-- signbiz-seo-404 -->\n" + page(look, "Page not found | SignBiz", "This page does not exist or has moved.",
+                                                        "/404.html", nf, [], active="dict", extra_js=NOT_FOUND_JS,
+                                                        head='<meta name="robots" content="noindex">'))
+
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     sm += [f"  <url><loc>{esc(SITE + u)}</loc><lastmod>{TODAY}</lastmod></url>" for u in urls]
     sm.append("</urlset>")
     write("/sitemap.xml", "\n".join(sm) + "\n")
     write("/robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n")
     print(f"{len(words)} public signs -> {len(groups)} word pages + {variant_pages} meaning pages, "
-          f"{len(cat_slug)} topic pages, {len(urls)} URLs in sitemap" + ("" if look else " (no index.html: look files not written)"))
+          f"{len(cat_slug)} topic pages, {moved} moved-word pages, {len(urls)} URLs in sitemap" + ("" if look else " (no index.html: look files not written)"))
 
 
 # ───────────────────────── automatic update (GitHub Actions) ─────────────────────────
@@ -718,7 +775,12 @@ def update_site(site):
     sj = os.path.join(tmp, "signs.json")
     json.dump(words, open(sj, "w", encoding="utf-8"))
     out = os.path.join(tmp, "out")
-    main(sj, out, os.path.join(site, "index.html"))
+    hist = os.path.join(site, ASSETS, "slug-ids.json")
+    try:
+        old_slug_ids = json.load(open(hist, encoding="utf-8")) if os.path.exists(hist) else {}
+    except Exception as e:
+        print("Could not read the list of old word addresses, starting a new one:", e); old_slug_ids = {}
+    main(sj, out, os.path.join(site, "index.html"), old_slug_ids=old_slug_ids)
 
     def files_under(base, parts):
         r = set()
@@ -758,6 +820,13 @@ def update_site(site):
     sm = re.sub(r"<loc>([^<]+)</loc><lastmod>[^<]+</lastmod>", fix, open(os.path.join(out, "sitemap.xml"), encoding="utf-8").read())
     if not os.path.exists(sp) or open(sp, encoding="utf-8").read() != sm:
         open(sp, "w", encoding="utf-8").write(sm); changed.append("sitemap.xml")
+    # 404.html: only written if the site has none, or it is the one made by this script.
+    np_ = os.path.join(site, "404.html")
+    mine = not os.path.exists(np_) or "signbiz-seo-404" in open(np_, encoding="utf-8", errors="ignore").read(200)
+    if not mine:
+        print("404.html: the site has its own 404.html — left as it is.")
+    elif not os.path.exists(np_) or _sha(np_) != _sha(os.path.join(out, "404.html")):
+        shutil.copy(os.path.join(out, "404.html"), np_); changed.append("404.html")
     rp = os.path.join(site, "robots.txt")
     if not os.path.exists(rp):
         shutil.copy(os.path.join(out, "robots.txt"), rp); changed.append("robots.txt")
