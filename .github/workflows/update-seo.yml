@@ -39,7 +39,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A "$SITE_DIR/sign" "$SITE_DIR/topic" "$SITE_DIR/signs" "$SITE_DIR/seo-assets" "$SITE_DIR/sitemap.xml" "$SITE_DIR/robots.txt"
+          git add -A "$SITE_DIR/sign" "$SITE_DIR/topic" "$SITE_DIR/signs" "$SITE_DIR/seo-assets" "$SITE_DIR/sitemap.xml" "$SITE_DIR/robots.txt" "$SITE_DIR/404.html"
           git commit -m "Update SEO pages $(date -u +%Y-%m-%d)"
           git pull --rebase
           git push
