@@ -20,7 +20,7 @@ COPYRIGHT_YEAR = "2026"            # keep in step with the "© 2026" line in ind
 ASSETS = "seo-assets"              # folder for the CSS / logo files used by these pages
 SMALL = {"of", "and", "for", "on", "in", "to", "the", "a", "an", "or", "by", "with"}
 ACRONYMS = {"IRA", "US", "FICO", "W", "I", "IRS", "ATM", "CD", "LLC", "ETF", "HSA", "FSA", "PMI", "APR",
-            "APY", "ROI", "CEO", "CFO", "HR", "IT", "GDP", "ID", "PIN", "SSN", "FDIC", "SEC", "OSHA"}
+            "APY", "ROI", "CEO", "CFO", "HR", "IT", "GDP", "ID", "PIN", "SSN", "FDIC", "SEC", "OSHA", "OTC"}
 PALETTE = [["#EEEDFE", "#534AB7"], ["#E1F5EE", "#0F6E56"], ["#FAEEDA", "#854F0B"], ["#FAECE7", "#993C1D"],
            ["#E6F1FB", "#185FA5"], ["#EAF3DE", "#3B6D11"], ["#F1EFE8", "#5F5E5A"]]
 VID_META = {"how": ("ti-hand-finger", "How to Sign"), "concept": ("ti-bulb", "Explanation"),
@@ -62,7 +62,11 @@ def nice(name):
     out = []
     for i, tok in enumerate(name.split(" ")):
         core = re.sub(r"[^A-Za-z]", "", tok)
-        if "(" in tok or ")" in tok or any(c.isdigit() for c in tok) or core in ACRONYMS:
+        if "-" in tok and tok.isupper() and "(" not in tok and ")" not in tok:
+            # each part on its own: '2-FACTOR' -> '2-Factor', 'W-4' / '12B-1' stay as they are
+            out.append("-".join(x if any(c.isdigit() for c in x) or re.sub(r"[^A-Za-z]", "", x) in ACRONYMS
+                                else x[:1] + x[1:].lower() for x in tok.split("-")))
+        elif "(" in tok or ")" in tok or "&" in tok or any(c.isdigit() for c in tok) or core in ACRONYMS:
             out.append(tok)
         elif not tok.isupper():
             out.append(tok)
@@ -252,7 +256,7 @@ if(m[2]){location.replace('/sign/'+m[1]+'/'+location.search+location.hash);retur
 var old=slug(here),list=document.getElementById('nfList');
 S.load().then(function(d){if(!d)return;var hit=null;
  d.forEach(function(e){if(hit)return;var base=e.n.replace(/\s+\([^)]*\)$/,''),keys=[e.s,slug(e.n),slug(base)];
-  e.al.forEach(function(a){keys.push(slug(base+' '+a),slug(a+' '+base));});
+  e.al.forEach(function(a){keys.push(slug(base+' '+a),slug(a+' '+base),slug(a));});
   if(keys.indexOf(old)!==-1)hit=e;});
  if(hit&&hit.s!==m[1]){location.replace('/sign/'+hit.s+'/'+location.search+location.hash);return;}
  var w=old.split('-'),r=[];while(w.length&&!r.length){r=S.find(w.join(' '));w.pop();}
@@ -608,18 +612,21 @@ def main(signs_path, out, index_html=None, senses_path=None, old_slug_ids=None):
 
     # ── A–Z index ──
     letters = collections.defaultdict(list)
-    # Every word, plus its other names ("APR (Annual Percentage Rate)") linking to the word's page.
-    entries = [(b.upper(), nice(b), slug_of[b]) for b in groups]
+    # Every word, plus each of its other names as its own entry ("2FA", "APR"), linking to the
+    # word's page — so someone looking for the short name finds it in the list too.
+    # (Hovering an other name shows the word it is for.)
+    entries = [(b.upper(), nice(b), slug_of[b], "") for b in groups]
     taken = {b.upper() for b in groups}
     for b, g in groups.items():
         for a in sorted({a for w in g for a in (w.get("aliases") or []) if a}):
             if a.upper() in taken or is_plural_of(a, b):
                 continue
             taken.add(a.upper())
-            entries.append((a.upper(), f"{alias_nice(a)} ({nice(b)})", slug_of[b]))
-    for key, label, sl in sorted(entries, key=lambda e: e[0]):
+            label = alias_nice(a)
+            entries.append((a.upper(), label[:1].upper() + label[1:], slug_of[b], nice(b)))   # "Spending plan"
+    for key, label, sl, tip in sorted(entries, key=lambda e: e[0]):
         k = slugify(key)[:1].upper()
-        letters[k if k.isalpha() else "#"].append((label, sl))
+        letters[k if k.isalpha() else "#"].append((label, sl, tip))
     body = ('<nav class="seo-crumbs"><a href="/">SignBiz</a> › All signs</nav><div class="detail-card seo-az">'
             '<div class="entry-header-row"><div class="entry-title-block"><h1 class="entry-en">Business &amp; Finance Signs in ASL (A–Z)</h1>'
             f'<p class="seo-count">{len(groups)} signs</p></div></div>'
@@ -629,7 +636,7 @@ def main(signs_path, out, index_html=None, senses_path=None, old_slug_ids=None):
             + '<p class="seo-none" id="seoNone" hidden>No signs found.</p>'
             + '<div class="seo-letters">' + "".join(f'<a class="vid-opt-btn" style="text-decoration:none" href="#l-{k}">{k}</a>' for k in letters) + "</div>"
             + "".join(f'<h2 class="seo-group-h" id="l-{k}">{k}</h2><div class="entry-related-list">' + "".join(
-                f'<a class="entry-related-chip" href="/sign/{sl}/">{esc(label)}</a>' for label, sl in bs) + "</div>" for k, bs in letters.items())
+                f'<a class="entry-related-chip" href="/sign/{sl}/"{f" title=\"{esc(tip)}\"" if tip else ""}>{esc(label)}</a>' for label, sl, tip in bs) + "</div>" for k, bs in letters.items())
             + "</div>")
     write("/signs/", page(look, "Business & Finance ASL Signs A–Z | SignBiz",
                           f"{len(groups)} business and finance signs in American Sign Language (ASL) with video — taxes, banking, investing, insurance, credit and more.",
