@@ -85,6 +85,7 @@ inp.addEventListener('keydown',function(e){
  if(e.key==='Enter'){e.preventDefault();if(sel>=0&&it[sel]){go(it[sel].href);return;}
   load().then(function(){render();if(last[0])go('/sign/'+last[0].s+'/');});}});
 document.addEventListener('click',function(e){if(!e.target.closest('.seo-search'))close();});
+window.seoSearch={load:load,find:function(v){return find(fold(v));},fold:fold};
 var m=/[?&]q=([^&#]*)/.exec(location.search);
 if(az&&m){try{inp.value=decodeURIComponent(m[1].replace(/\+/g,' '));}catch(x){}update();load().then(render);}
 })();
