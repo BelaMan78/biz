@@ -25,7 +25,7 @@ const {
   loadAboutSubContent, loadAll, loadCollection, loadFeedback, meaningBase, meaningGroup, meaningKey,
   meaningNum, onSnapshot, orderBy, parseAliasInput, query, regeneratePublicSnapshot,
   regenerateSiteSnapshot, relIds, relatedPairStatus, relatedPairsByStatus, renderAboutTabBar,
-  renderDetail, rerenderActiveLandingSurface, safeDocId, safeHttpUrl, safeYtId, sanitizeRichHtml,
+  renderDetail, rerenderActiveLandingSurface, safeDocId, safeHttpUrl, safeYtId, sanitizeRichHtml, richView, rteHasBlankLines,
   saveAboutExtraPagesRegistry, saveAboutTabOrder, saveBooks, setDoc, showSaving, shrinkImageSrc,
   siteContentChanged, sortHandshapes, squash, tabText, termKey, uploadHandshapeImage, vidArr, where,
   wordAliases, writeBatch
@@ -1014,16 +1014,22 @@ const rteDirty=sub=>RTE[sub]?.start!=null && rteStartHtml(sub)!==RTE[sub].start;
 // Videos can't be edited as text: mark their box as one block (removed again when saved).
 function rteMarkVideos(ed){
   ed.querySelectorAll('iframe').forEach(f=>{ const w=f.parentElement; if(w && w!==ed){ w.setAttribute('contenteditable','false'); w.classList.add('rte-vid'); } });
+  // a video can't hold the cursor: keep an empty line before/after one that starts or ends the page
+  const v=ed.lastElementChild; if(v?.classList.contains('rte-vid')) v.after(Object.assign(document.createElement('p'),{innerHTML:'<br>'}));
+  const f=ed.firstElementChild; if(f?.classList.contains('rte-vid')) f.before(Object.assign(document.createElement('p'),{innerHTML:'<br>'}));
 }
+// Even paragraph spacing unless the page still uses typed empty lines (see richView)
+const rteFlowMode=ed=>ed.classList.toggle('rte-flow', !rteHasBlankLines(ed));
 function rteSetup(sub){
   const ed=rteEd(sub); if(!ed) return;
-  rteMarkVideos(ed);
+  rteMarkVideos(ed); rteFlowMode(ed);
   RTE[sub]={range:null, start:rteStartHtml(sub)};
   if(!document.getElementById('rteMeter_'+sub)){ const m=document.createElement('div'); m.id='rteMeter_'+sub; m.className='rte-meter'; ed.after(m); }
   rteMeter(sub);
   if(ed.dataset.rteReady) return;
   ed.dataset.rteReady='1';
-  ed.addEventListener('input',()=>rteChanged(sub));
+  ed.addEventListener('focus',()=>{ try{ document.execCommand('defaultParagraphSeparator', false, 'p'); }catch(e){} });
+  ed.addEventListener('input',()=>{ if(RTE[sub]) RTE[sub].snap=null; rteChanged(sub); });
   ed.addEventListener('paste',e=>rtePaste(sub,e));
   ed.addEventListener('drop',e=>rteDrop(sub,e));
   ed.addEventListener('dragover',e=>{ if([...(e.dataTransfer?.types||[])].includes('Files')) e.preventDefault(); });
@@ -1031,6 +1037,11 @@ function rteSetup(sub){
   ed.addEventListener('keydown',e=>{
     if((e.ctrlKey||e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase()==='k'){ e.preventDefault(); window.rteInsertLink(sub); }
     if(e.key==='Escape') rteObjClose();
+    if((e.ctrlKey||e.metaKey) && !e.altKey){
+      const k=e.key.toLowerCase();
+      if(k==='z' && !e.shiftKey && rteSnapUndo(sub)) e.preventDefault();
+      else if(((k==='z' && e.shiftKey) || k==='y') && rteSnapRedo(sub)) e.preventDefault();
+    }
   });
 }
 if(!window.__rteGlobal){
@@ -1078,6 +1089,8 @@ function rteRestore(ed, range){ ed.focus({preventScroll:true}); if(range){ const
 
 window.rteExec=function(sub, cmd, val){
   const ed=rteFocus(sub); if(!ed) return;
+  if(cmd==='undo' && rteSnapUndo(sub)) return;
+  if(cmd==='redo' && rteSnapRedo(sub)) return;
   // Colours as <span style="color:…"> — the browser's default <font color> was dropped when saving.
   const css=(cmd==='foreColor'||cmd==='hiliteColor');
   if(css) document.execCommand('styleWithCSS', false, true);
@@ -1100,7 +1113,14 @@ function rteNormalizeUrl(u){
   if(/^[\/#?]/.test(s)) return s;
   return safeHttpUrl(s);
 }
-const rteIsExternal=href=>/^https?:/i.test(href) && !/^https?:\/\/(www\.)?signbusiness\.org(\/|$)/i.test(href);
+const RTE_SAME_SITE=/^https?:\/\/(www\.)?signbusiness\.org(?=\/|$)/i;
+const rteIsExternal=href=>/^https?:/i.test(href) && !RTE_SAME_SITE.test(href) && !href.startsWith(location.origin+'/');
+// "https://signbusiness.org/?page=contact" (copied from the site) → "/?page=contact"
+function rteRelativeHref(a){
+  const h=a.getAttribute('href')||'';
+  const m=h.match(RTE_SAME_SITE) || (h.startsWith(location.origin+'/') ? [location.origin] : null);
+  if(m) a.setAttribute('href', h.slice(m[0].length) || '/');
+}
 function rteLinkTarget(a){
   if(rteIsExternal(a.getAttribute('href')||'')){ a.target='_blank'; a.rel='noopener noreferrer'; }
   else { a.removeAttribute('target'); a.removeAttribute('rel'); }
@@ -1237,7 +1257,20 @@ function rteCleanPaste(html){
   let dropped=0;
   body.querySelectorAll('style,meta,link,script,title,xml,template').forEach(n=>n.remove());
   try{ body.querySelectorAll('o\\:p').forEach(rteUnwrap); }catch(e){}
-  body.querySelectorAll('img,picture,svg,video,iframe,object,embed').forEach(n=>{ dropped+=n.tagName==='IMG'?1:0; n.remove(); });
+  // Pictures copied from a page of this site (already small, stored in the page) are kept
+  // with their description and size; other pictures must go through the image button.
+  const keep=new Map();
+  body.querySelectorAll('img').forEach(n=>{
+    const src=n.getAttribute('src')||'';
+    if(/^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+\/=]+$/.test(src) && src.length<=RTE_IMAGE_TARGET*2){
+      const st=n.style, css=['max-width: 100%;'];
+      if(/^\d+(\.\d+)?%$/.test(st.width)) css.push(`width: ${st.width};`, 'height: auto;');
+      if(/^(left|right)$/.test(st.cssFloat)) css.push(`float: ${st.cssFloat};`, st.cssFloat==='left'?'margin: 4px 18px 10px 0;':'margin: 4px 0 10px 18px;');
+      const id='rteKeepImg'+keep.size; keep.set(id,{src, alt:n.getAttribute('alt')||'', css:css.join(' ')});
+      const ph=document.createElement('img'); ph.setAttribute('data-keep',id); n.replaceWith(ph);
+    }
+  });
+  body.querySelectorAll('img:not([data-keep]),picture,svg,video,iframe,object,embed').forEach(n=>{ dropped+=n.tagName==='IMG'?1:0; n.remove(); });
   body.querySelectorAll('b,strong').forEach(n=>{ const w=n.style.fontWeight; if(n.id?.startsWith('docs-internal-guid') || w==='normal' || w==='400') rteUnwrap(n); });
   // Bold / italic / underline written as CSS (Google Docs) → real tags
   body.querySelectorAll('span[style]').forEach(sp=>{
@@ -1248,7 +1281,9 @@ function rteCleanPaste(html){
   });
   body.querySelectorAll('*').forEach(n=>{
     const ta=n.style?.textAlign;
+    const k=n.getAttribute('data-keep'), kept=k && keep.get(k);
     [...n.attributes].forEach(at=>{ if(!['href','colspan','rowspan'].includes(at.name)) n.removeAttribute(at.name); });
+    if(kept){ n.setAttribute('src', kept.src); n.setAttribute('alt', kept.alt); n.setAttribute('style', kept.css); }
     if(ta && /^(center|right|justify)$/.test(ta) && /^(P|H[1-6]|DIV|LI)$/.test(n.tagName)) n.style.textAlign=ta;
   });
   body.querySelectorAll('font,span').forEach(rteUnwrap);
@@ -1284,7 +1319,8 @@ async function rtePaste(sub, e){
   if(html){
     e.preventDefault();
     const {html:clean, dropped}=rteCleanPaste(html);
-    document.execCommand('insertHTML', false, clean);
+    if(rteSelectsAll(sub)) rteReplaceAll(sub, clean);
+    else document.execCommand('insertHTML', false, clean);
     if(dropped) showToast(`Pasted. ${dropped} picture${dropped>1?'s were':' was'} left out — add pictures with the image button.`, 4500);
     rteChanged(sub);
   }
@@ -1298,52 +1334,99 @@ function rteDrop(sub, e){
   rteInsertImageFiles(sub, files, (r && ed.contains(r.startContainer)) ? r : null);
 }
 
-/* ── Clean up ── leftover styles from pasted text and runs of empty lines ── */
-const RTE_JUNK_CSS=/^(font-family|font-size|font-variant.*|font-feature-settings|letter-spacing|word-spacing|orphans|widows|text-indent|text-transform|white-space|line-height|caret-color|-webkit-.*|text-decoration-(thickness|style|color)|font-stretch|font-optical-sizing|font-kerning|vertical-align)$/;
+/* ── Clean up ── leftover styles from pasted text, loose lines and empty lines ── */
+const RTE_JUNK_CSS=/^(font-family|font-size|font-variant.*|font-feature-settings|letter-spacing|word-spacing|orphans|widows|text-indent|text-transform|white-space|line-height|caret-color|-webkit-.*|text-decoration-(thickness|style|color)|font-stretch|font-optical-sizing|font-kerning|vertical-align|margin.*|padding.*)$/;
+const RTE_BLOCK=/^(P|DIV|H[1-6]|UL|OL|LI|BLOCKQUOTE|HR|TABLE|IFRAME)$/;
 function rteTidyDom(html){
   const box=document.createElement('div'); box.innerHTML=html;
-  let changes=0;
+  const before=box.innerHTML;
   box.querySelectorAll('[style]').forEach(n=>{
-    const st=n.style, before=st.cssText;
+    if(n.tagName==='IMG' || n.querySelector(':scope > iframe')) return;          // picture size/position, video box
+    const st=n.style;
     for(let i=st.length-1;i>=0;i--){
       const p=st[i], v=st.getPropertyValue(p).trim().toLowerCase();
-      const plain=(p==='color' && /^(rgb\(34, 34, 34\)|rgb\(0, 0, 0\)|black|#000|#000000|rgb\(26, 26, 24\))$/.test(v))
+      const plain=(p==='color' && /^(rgb\(34, 34, 34\)|rgb\(0, 0, 0\)|black|#000|#000000|rgb\(26, 26, 24\)|rgb\(33, 33, 33\)|rgb\(51, 51, 51\))$/.test(v))
         || (p==='background-color' && /^(rgb\(255, 255, 255\)|white|#fff|#ffffff|transparent|rgba\(0, 0, 0, 0\))$/.test(v))
         || (p==='font-weight' && /^(400|normal)$/.test(v)) || (p==='font-style' && v==='normal')
         || (p==='text-align' && /^(start|left)$/.test(v));
       if(RTE_JUNK_CSS.test(p) || plain) st.removeProperty(p);
     }
-    if(st.cssText!==before) changes++;
     if(!st.length) n.removeAttribute('style');
   });
-  box.querySelectorAll('span:not([style]),font').forEach(n=>{ rteUnwrap(n); changes++; });
-  box.querySelectorAll('b,strong,i,em,u,s').forEach(n=>{ if(!n.textContent.trim() && !n.querySelector('img,br')){ n.remove(); changes++; } });
-  // empty lines: keep at most one in a row, none at the start or end
-  const blank=n=>n.nodeType===1 && /^(P|DIV|H[1-6])$/.test(n.tagName) && !n.textContent.replace(/\u00a0/g,' ').trim() && !n.querySelector('img,iframe,hr,table');
-  let prevBlank=true;
+  box.querySelectorAll('span:not([style]),font').forEach(rteUnwrap);
+  box.querySelectorAll('b,strong,i,em,u,s').forEach(n=>{ if(!n.textContent.trim() && !n.querySelector('img,br')) n.remove(); });
+  // Lines typed outside a paragraph (<div> lines, text straight after a heading) → paragraphs
+  const hasBlock=n=>[...n.children].some(c=>RTE_BLOCK.test(c.tagName));
+  let again=true;
+  while(again){
+    again=false;
+    [...box.children].forEach(n=>{
+      if(n.tagName!=='DIV' || n.querySelector('iframe')) return;
+      if(hasBlock(n)){ rteUnwrap(n); again=true; }
+      else { const p=document.createElement('p'); if(n.getAttribute('style')) p.setAttribute('style', n.getAttribute('style')); while(n.firstChild) p.appendChild(n.firstChild); n.replaceWith(p); }
+    });
+  }
+  let run=null;
   [...box.childNodes].forEach(n=>{
-    if(n.nodeType===3 && !n.data.trim()) return;
-    const b=blank(n);
-    if(b && prevBlank){ n.remove(); changes++; return; }
-    if(b && /^H/.test(n.tagName)){ const p=document.createElement('p'); p.innerHTML='<br>'; n.replaceWith(p); changes++; }
-    prevBlank=b;
+    const inline=n.nodeType===3 || (n.nodeType===1 && !RTE_BLOCK.test(n.tagName) && !(n.tagName==='DIV'));
+    if(!inline){ run=null; return; }
+    if(n.nodeType===1 && n.tagName==='BR'){ n.remove(); run=null; return; }   // a line break between loose lines = a new paragraph
+    if(n.nodeType===3 && !n.data.trim() && !run){ n.remove(); return; }
+    if(!run){ run=document.createElement('p'); box.insertBefore(run, n); }
+    run.appendChild(n);
   });
-  let last=box.lastElementChild;
-  while(last && blank(last)){ const prev=last.previousElementSibling; last.remove(); changes++; last=prev; }
-  return {html:box.innerHTML, changes};
+  // Spaces: no runs of "&nbsp; ", none at the start or end of a paragraph or heading
+  const tw=document.createTreeWalker(box, NodeFilter.SHOW_TEXT); const texts=[]; let t; while((t=tw.nextNode())) texts.push(t);
+  texts.forEach(x=>{ if(x.parentElement?.closest('pre')) return; x.data=x.data.replace(/[ \u00a0]{2,}/g,' '); });
+  box.querySelectorAll('p,h1,h2,h3,h4,li,blockquote').forEach(b=>{
+    const w=document.createTreeWalker(b, NodeFilter.SHOW_TEXT); const ts=[]; let x; while((x=w.nextNode())) ts.push(x);
+    if(ts.length){ ts[0].data=ts[0].data.replace(/^[ \u00a0\n]+/,''); const l=ts[ts.length-1]; l.data=l.data.replace(/[ \u00a0\n]+$/,''); }
+    const isBr=n=>n && (n.nodeName==='BR' || (n.nodeType===3 && !n.data.trim()));
+    while(b.childNodes.length>1 && isBr(b.lastChild)) b.lastChild.remove();     // stray line breaks at the end
+    while(b.childNodes.length>1 && isBr(b.firstChild)) b.firstChild.remove();   // ... and at the start
+  });
+  // Empty lines are not needed any more: paragraphs get even spacing of their own.
+  const blank=n=>/^(P|DIV|H[1-6])$/.test(n.tagName) && !n.textContent.replace(/\u00a0/g,' ').trim() && !n.querySelector('img,iframe,hr,table');
+  box.querySelectorAll('p,div,h1,h2,h3,h4').forEach(n=>{ if(blank(n)) n.remove(); });
+  [...box.childNodes].forEach(n=>{ if(n.nodeType===3 && !n.data.trim()) n.remove(); });
+  box.querySelectorAll('a[href]').forEach(a=>{ rteRelativeHref(a); rteLinkTarget(a); });
+  const out=box.innerHTML;
+  return {html:out, changes: out===before ? 0 : 1};
+}
+// Swap the whole page at once (Clean up, pasting over everything). The browser's own
+// insert keeps the old first paragraph's font, so this keeps its own one-step Undo.
+function rteReplaceAll(sub, html){
+  const ed=rteEd(sub); if(!ed) return;
+  const before=ed.innerHTML;
+  ed.innerHTML=html; rteMarkVideos(ed); rteFlowMode(ed);
+  RTE[sub].snap={before, after:ed.innerHTML};
+  rteCaretToEnd(ed);
+  rteChanged(sub);
+}
+function rteSnapUndo(sub){
+  const ed=rteEd(sub), s=RTE[sub]?.snap; if(!ed || !s || ed.innerHTML!==s.after) return false;
+  rteObjClose(); ed.innerHTML=s.before; rteFlowMode(ed); rteCaretToEnd(ed); rteChanged(sub); return true;
+}
+function rteSnapRedo(sub){
+  const ed=rteEd(sub), s=RTE[sub]?.snap; if(!ed || !s || ed.innerHTML!==s.before) return false;
+  rteObjClose(); ed.innerHTML=s.after; rteFlowMode(ed); rteCaretToEnd(ed); rteChanged(sub); return true;
+}
+function rteSelectsAll(sub){
+  const ed=rteEd(sub), s=getSelection(); if(!ed || !s.rangeCount) return false;
+  const r=s.getRangeAt(0); if(!ed.contains(r.commonAncestorContainer)) return false;
+  const txt=x=>x.replace(/[\s\u00a0]+/g,'');
+  const all=txt(ed.textContent);
+  return !all ? !ed.querySelector('img,iframe') : (!r.collapsed && txt(r.toString())===all);
 }
 window.rteTidy=function(sub){
   const ed=rteFocus(sub); if(!ed) return;
   rteObjClose();
-  ed.querySelectorAll('.rte-vid').forEach(w=>{ w.removeAttribute('contenteditable'); w.classList.remove('rte-vid'); if(!w.className) w.removeAttribute('class'); });
-  const {html, changes}=rteTidyDom(ed.innerHTML);
-  if(!changes){ rteMarkVideos(ed); showToast('Nothing to clean up — the page is already tidy.'); return; }
-  const r=document.createRange(); r.selectNodeContents(ed); const s=getSelection(); s.removeAllRanges(); s.addRange(r);
-  document.execCommand('insertHTML', false, html);          // through the editor, so Undo brings it back
-  rteMarkVideos(ed);
-  rteChanged(sub);
-  showToast(`Cleaned up ${changes} item${changes>1?'s':''} (leftover fonts, colours and empty lines). Undo if you don't like it.`, 4500);
+  const {html, changes}=rteTidyDom(rteStartHtml(sub));
+  if(!changes){ showToast('Nothing to clean up — the page is already tidy.'); return; }
+  rteReplaceAll(sub, html);
+  showToast('Cleaned up: leftover fonts, loose lines and empty lines. Press Undo if you don\'t like it.', 4500);
 };
+
 window.enterAboutSubEdit=function(sub){
   const ed=document.getElementById('asRteBody_'+sub);
   if(ed) ed.innerHTML=sanitizeRichHtml($.ABOUT_SUB_CONTENT[sub].body);
@@ -1374,7 +1457,14 @@ window.saveAboutSub=async function(sub){
   const title=document.getElementById('asTitleInput_'+sub).value.trim()||def.defaultTitle;
   const label=(document.getElementById('asLabelInput_'+sub)?.value||'').trim()||def.label;
   rteObjClose();
-  const body=sanitizeRichHtml(document.getElementById('asRteBody_'+sub).innerHTML);
+  const edEl=document.getElementById('asRteBody_'+sub);
+  let body=sanitizeRichHtml(edEl.innerHTML);
+  if(edEl.classList.contains('rte-flow')){
+    // evenly spaced page: empty lines typed by accident would switch it back to the old look
+    const box=document.createElement('div'); box.innerHTML=body;
+    box.querySelectorAll('p,div').forEach(n=>{ if(!n.textContent.replace(/\u00a0/g,' ').trim() && !n.querySelector('img,iframe,hr,table')) n.remove(); });
+    body=box.innerHTML;
+  }
   // Firestore documents max out at 1 MiB; embedded base64 images are the usual culprit.
   if(new Blob([title+body]).size>950000){ showToast('⚠ This page is too large to save (images count). Remove or shrink an image.'); return; }
   showSaving(true);
@@ -1386,7 +1476,7 @@ window.saveAboutSub=async function(sub){
     if(labelChanged && $.ABOUT_EXTRA_DEFS.some(d=>d.key===sub)) await saveAboutExtraPagesRegistry();
     $.ABOUT_SUB_CONTENT[sub]={title,body};
     document.getElementById('asTitleView_'+sub).textContent=title;
-    document.getElementById('asBodyView_'+sub).innerHTML=body;
+    document.getElementById('asBodyView_'+sub).innerHTML=richView(body);
     cancelAboutSubEdit(sub, true);
     renderAboutTabBar();
     renderHeaderNav();

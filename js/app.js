@@ -188,6 +188,8 @@ function adminContext(){ return {
   safeDocId,
   safeHttpUrl,
   safeYtId,
+  richView,
+  rteHasBlankLines,
   sanitizeRichHtml,
   saveAboutExtraPagesRegistry,
   saveAboutTabOrder,
@@ -507,6 +509,17 @@ function sanitizeRichHtml(html){
     ALLOWED_ATTR: ['href','src','alt','title','style','target','rel','allow','allowfullscreen','loading','referrerpolicy'],
     ALLOW_DATA_ATTR: false
   });
+}
+
+// About pages as visitors see them. A page without typed empty lines (made with the
+// editor's "Clean up", or written in it from now on) gets even spacing between
+// paragraphs ("rte-flow"); older pages that use empty lines for spacing look as before.
+function rteHasBlankLines(root){
+  return [...root.querySelectorAll('p,div')].some(n=>!n.textContent.replace(/\u00a0/g,' ').trim() && !n.querySelector('img,iframe,hr,table'));
+}
+function richView(html){
+  const box=document.createElement('div'); box.innerHTML=sanitizeRichHtml(html);
+  return rteHasBlankLines(box) ? box.innerHTML : '<div class="rte-flow">'+box.innerHTML+'</div>';
 }
 
 // Built-in field metadata, keyed both by Firestore collection name and by the short key used
@@ -1206,7 +1219,7 @@ function renderAboutSubPanel(sub){
           ${isCustomPage?`<button class="row-btn del" id="asDeleteBtn_${sub}" style="display:${isAdmin&&!pendingDelete?'flex':'none'};" onclick="openDeleteAboutPageModal(${jsStr(sub)})"><i class="ti ti-trash"></i> Delete</button>`:''}
         </div>
       </div>
-      <div id="asBodyView_${sub}" class="aboutus-content-view">${content.body?sanitizeRichHtml(content.body):'<p style="color:var(--text3);">This page could not be loaded. Please check your connection and refresh.</p>'}</div>
+      <div id="asBodyView_${sub}" class="aboutus-content-view">${content.body?richView(content.body):'<p style="color:var(--text3);">This page could not be loaded. Please check your connection and refresh.</p>'}</div>
       <div id="asEditForm_${sub}" style="display:none;margin-top:16px;">
         <div class="form-field"><label>Page label (shown on tab)</label><input type="text" id="asLabelInput_${sub}" maxlength="40" value="${esc(def.label)}"/></div>
         <div class="form-field"><label>Page title</label><input type="text" id="asTitleInput_${sub}" value="${esc(content.title)}"/></div>

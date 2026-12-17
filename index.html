@@ -759,6 +759,15 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
   .aboutus-content-view img[style*="float"]{float:none!important;margin:10px auto!important;display:block;}
 }
 .aboutus-content-view{font-size:14px;line-height:1.75;color:var(--text2);}
+.rte-flow p{margin:0 0 0.9em;}
+/* lists: the page-wide reset removed the indent, so bullets hung outside the text */
+.aboutus-content-view ul,.aboutus-content-view ol,.rte-editor ul,.rte-editor ol{padding-left:1.6em;margin:0.3em 0 0.9em;}
+.aboutus-content-view ul,.rte-editor ul{list-style:disc;}
+.aboutus-content-view ol,.rte-editor ol{list-style:decimal;}
+.aboutus-content-view li,.rte-editor li{margin:0.2em 0;padding-left:0.2em;}
+.aboutus-content-view li>p,.rte-editor li>p{margin:0;}
+.aboutus-content-view h3,.rte-editor h3{font-size:17px;}
+.rte-flow>p:last-child{margin-bottom:0;}
 .aboutus-content-view h1,.aboutus-content-view h2,.aboutus-content-view h3{color:var(--text);margin:1em 0 0.4em;}
 .aboutus-content-view a{color:var(--accent);text-decoration:underline;}
 .aboutus-content-view blockquote{border-left:3px solid var(--accent);margin:8px 0;padding:4px 12px;color:var(--text2);}
