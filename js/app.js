@@ -2480,7 +2480,7 @@ window.goToCategoryOption=function(fieldId,value){
   const fbooks=booksOf(cf);
   const bk=fbooks.length ? (fbooks.find(b=>b.id===(optDoc&&optDoc.bookId))||null) : null;
   const bookKey=fbooks.length ? (bk?bk.id:BOOK_NONE) : null;
-  DICT_CONTEXT = { title:value, backLabel:'Back to '+(bk?bk.title:(cf?cf.name:'category')), backAction:()=>{ catOptActiveBook=bookKey; catOptKeepBook=true; showPage('catopt',fieldId); }, optionRef:{fieldId,value} };
+  DICT_CONTEXT = { title:value, bookTitle:bk?bk.title:null, backLabel:'Back to '+(bk?bk.title:(cf?cf.name:'category')), backAction:()=>{ catOptActiveBook=bookKey; catOptKeepBook=true; showPage('catopt',fieldId); }, optionRef:{fieldId,value} };
   showPage('dict','keep-context');
   resetFilters();
   closeAdvPanel();
@@ -3371,27 +3371,55 @@ function wordMatchesFilters(w, opts={}){
   return true;
 }
 
-// (i) next to "1,147 words · 1,215 signs": what the two numbers mean, with a real example
+// (i) next to the list count ("32 words · 35 signs"): explains the list being looked at —
+// the whole dictionary, a topic, a lessons chapter, or a search — with a real example.
 const COUNT_EXAMPLES=['ACCIDENT','INTEREST','CREDIT','BALANCE','ABANDON'];
-function countInfoHtml(words, nWords, es){
-  const fmt=n=>n.toLocaleString('en-US');
-  const groups=new Map();
-  words.forEach(w=>{ const k=meaningKey(w); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(w); });
-  const multi=[...groups.values()].filter(g=>g.length>1);
-  let ex=null;
-  for(const name of COUNT_EXAMPLES){ ex=multi.find(g=>meaningBase(g[0].en).toUpperCase()===name); if(ex) break; }
-  if(!ex) ex=multi.sort((a,b)=>meaningBase(a[0].en).localeCompare(meaningBase(b[0].en)))[0];
-  let exTxt='';
-  if(ex){
-    const first=ex.slice().sort((a,b)=>meaningNum(a.en)-meaningNum(b.en))[0];
-    const name=esc((es && groupedEs(first)) || meaningBase(first.en)), n=ex.length;
-    exTxt = es ? ` Por ejemplo, <b>${name}</b> tiene ${n} señas; en la lista aparece “${n} significados” a su lado.`
-               : ` For example, <b>${name}</b> has ${n} signs; the list shows “${n} meanings” next to it.`;
+// Where the list came from (a Topic card or a lessons chapter), if its filter is still the one in use.
+function countContext(es){
+  if(!DICT_CONTEXT) return null;
+  const arr=v=>Array.isArray(v)?v:(v?[v]:[]);
+  const ref=DICT_CONTEXT.optionRef, val=DICT_CONTEXT.title;
+  if(ref){
+    if((document.getElementById('f_cf_'+ref.fieldId)?.value||'')!==ref.value) return null;
+    const book=DICT_CONTEXT.bookTitle;
+    const l=`<b>${esc(val)}</b>`+(book?(es?` de <i>${esc(book)}</i>`:` of <i>${esc(book)}</i>`):'');
+    return { match:w=>arr(w['cf_'+ref.fieldId]).includes(ref.value), label:l, inLabel:l };
   }
-  const body = es
-    ? `Aquí hay <b>${fmt(nWords)} palabras</b> y <b>${fmt(words.length)} señas</b> en video. Algunas palabras tienen más de una seña, según el significado.${exTxt}`
-    : `The list has <b>${fmt(nWords)} words</b> and <b>${fmt(words.length)} signs</b> on video. Some words have more than one sign, depending on the meaning.${exTxt}`;
-  return `<span class="count-info-wrap" onmouseenter="this.classList.remove('dismissed')" onfocusout="this.classList.remove('dismissed')"><button type="button" class="count-info" aria-label="${es?'¿Qué significan estos números?':'What do these numbers mean?'}" aria-expanded="false" aria-controls="countInfoPop" onclick="toggleCountInfo(event)"><i class="ti ti-info-circle" aria-hidden="true"></i></button><span class="count-info-pop" id="countInfoPop" role="note">${body}</span></span>`;
+  if((document.getElementById('f_topic')?.value||'')!==val) return null;
+  return { match:w=>arr(w.topic).includes(val), label:(es?'El tema ':'The topic ')+`<b>${esc(val)}</b>`, inLabel:(es?'el tema ':'the topic ')+`<b>${esc(val)}</b>` };
+}
+function countInfoHtml(o){
+  const {es, grouped, ctx, narrowed}=o, fmt=n=>n.toLocaleString('en-US');
+  const nW=fmt(o.nWords), nS=fmt(o.nSigns);
+  const what = grouped
+    ? (es?`<b>${nW} palabras</b> y <b>${nS} señas</b>`:`<b>${nW} word${o.nWords===1?'':'s'}</b> and <b>${nS} sign${o.nSigns===1?'':'s'}</b>`)
+    : (es?`<b>${nS} señas</b>`:`<b>${nS} sign${o.nSigns===1?'':'s'}</b>`);
+  let line1;
+  if(narrowed) line1 = es ? `${what} coinciden con tu búsqueda o filtros${ctx?' en '+ctx.inLabel:''}.`
+                          : `${what} match${(grouped?o.nWords+o.nSigns:o.nSigns)===1?'es':''} your search or filters${ctx?' in '+ctx.inLabel:''}.`;
+  else if(ctx) line1 = es ? `${ctx.label} tiene ${what} en video.` : `${ctx.label} has ${what} on video.`;
+  else line1 = es ? `La lista tiene ${what} en video.` : `The list has ${what} on video.`;
+  // a real example from this list
+  let line2='';
+  if(grouped){
+    const multi=o.shown.filter(w=>meaningGroup(w).length>1);
+    let ex=null;
+    for(const name of COUNT_EXAMPLES){ ex=multi.find(w=>meaningBase(w.en).toUpperCase()===name); if(ex) break; }
+    if(!ex) ex=multi.slice().sort((a,b)=>meaningBase(a.en).localeCompare(meaningBase(b.en)))[0];
+    if(ex){
+      const n=meaningGroup(ex).length, name=esc((es && groupedEs(ex)) || meaningBase(ex.en));
+      line2 = es ? ` Algunas palabras tienen más de una seña, según el significado. Por ejemplo, <b>${name}</b> tiene ${n} señas; en la lista aparece “${n} significados” a su lado.`
+                 : ` Some words have more than one sign, depending on the meaning. For example, <b>${name}</b> has ${n} signs; the list shows “${n} meanings” next to it.`;
+    }
+  } else {
+    const ex=o.list.find(w=>meaningNum(w.en)>1);
+    if(ex) line2 = es ? ` Cada seña tiene su propia fila, así que una palabra con varios significados puede aparecer más de una vez (por ejemplo, <b>${esc(ex.en)}</b>).`
+                      : ` Each sign has its own row here, so a word with more than one meaning can appear more than once (for example, <b>${esc(ex.en)}</b>).`;
+  }
+  const whole = (ctx||narrowed)
+    ? (es?` El diccionario completo tiene ${fmt(o.totalWords)} palabras y ${fmt(o.totalSigns)} señas.`:` The whole dictionary has ${fmt(o.totalWords)} words and ${fmt(o.totalSigns)} signs.`)
+    : '';
+  return `<span class="count-info-wrap" onmouseenter="this.classList.remove('dismissed')" onfocusout="this.classList.remove('dismissed')"><button type="button" class="count-info" aria-label="${es?'¿Qué significan estos números?':'What do these numbers mean?'}" aria-expanded="false" aria-controls="countInfoPop" onclick="toggleCountInfo(event)"><i class="ti ti-info-circle" aria-hidden="true"></i></button><span class="count-info-pop" id="countInfoPop" role="note">${line1}${line2}${whole}</span></span>`;
 }
 window.toggleCountInfo=function(e){
   e.stopPropagation();
@@ -3421,21 +3449,18 @@ window.doFilter=function(){
   const total=grouped?new Set(words.map(meaningKey)).size:words.length;
 
   // The list shows each WORD once; a word with several meanings has several signs
-  // (videos). Say which unit is counted, so "1,147" here and "1,215 signs" on the
-  // home page don't look like a mismatch. The (i) button explains it (hover, tap, keyboard).
+  // (videos). The label says what is shown ("32 words · 35 signs"); the (i) button explains
+  // it for this list (whole dictionary, a topic, a lessons chapter, a search).
   const es=currentLang==='es', fmt=n=>n.toLocaleString('en-US');
   const rc=document.getElementById('resultCount');
   rc.removeAttribute('title');
-  if(grouped){
-    const txt = shown.length===total
-      ? (es?`${fmt(total)} palabras · ${fmt(words.length)} señas`:`${fmt(total)} words · ${fmt(words.length)} signs`)
-      : (es?`${fmt(shown.length)} de ${fmt(total)} palabras`:`${fmt(shown.length)} of ${fmt(total)} words`);
-    rc.innerHTML=`<span>${txt}</span>`+countInfoHtml(words, total, es);
-  } else {
-    rc.textContent = shown.length===total
-      ? (es?`${fmt(total)} señas`:`${fmt(total)} signs`)
-      : (es?`${fmt(shown.length)} de ${fmt(total)} señas`:`${fmt(shown.length)} of ${fmt(total)} signs`);
-  }
+  const ctx=countContext(es);
+  const narrowed=list.length!==(ctx?words.filter(ctx.match).length:words.length);
+  const label = grouped
+    ? (es?`${fmt(shown.length)} palabras · ${fmt(list.length)} señas`:`${fmt(shown.length)} word${shown.length===1?'':'s'} · ${fmt(list.length)} sign${list.length===1?'':'s'}`)
+    : (es?`${fmt(list.length)} señas`:`${fmt(list.length)} sign${list.length===1?'':'s'}`);
+  rc.innerHTML=`<span>${label}</span>`+countInfoHtml({es, grouped, ctx, narrowed, shown, list,
+    nWords:shown.length, nSigns:list.length, totalWords:new Set(words.map(meaningKey)).size, totalSigns:words.length});
   filteredWordList=shown;
   wordListPage=1; // any new search/filter always starts back at page 1
   renderWordListPage();
