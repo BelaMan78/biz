@@ -2,7 +2,7 @@
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 :root{
   --bg:#fff;--bg2:#f5f5f3;--bg3:#eeece8;
-  --text:#1a1a18;--text2:#6b6b66;--text3:#9a9a94;
+  --text:#1a1a18;--text2:#5c5c57;--text3:#6f6f6a;
   --border:rgba(0,0,0,0.12);--border2:rgba(0,0,0,0.22);
   --accent:#1a4a8a;--accent2:#2563b0;--accent-light:#e8f0fb;
   --danger:#993C1D;--danger-light:#FAECE7;
@@ -23,7 +23,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 .app-loading-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
 .app-loading-scrim{position:absolute;inset:0;background:linear-gradient(180deg, rgba(8,16,32,0.10) 0%, rgba(8,16,32,0.30) 45%, rgba(8,16,32,0.88) 100%);}
 .app-loading-content{position:absolute;left:0;right:0;bottom:0;padding:40px 28px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-start;gap:10px;}
-.app-loading .signbiz-logo-icon{height:44px;width:auto;}
+.app-loading .signbiz-logo-icon{height:52px;width:auto;}
 .app-loading p{font-size:15px;color:rgba(255,255,255,0.92);margin:0;}
 .app-loading .app-loading-welcome{font-size:clamp(26px,6vw,40px);font-weight:800;color:white;margin:0;line-height:1.15;text-shadow:0 2px 14px rgba(0,0,0,0.45);}
 .spinner{width:28px;height:28px;border:3px solid rgba(255,255,255,0.3);border-top-color:white;border-radius:50%;animation:spin 0.8s linear infinite;}
@@ -32,7 +32,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 .login-card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--r-lg);padding:32px;width:min(400px,92vw);}
 .login-logo{display:flex;align-items:center;gap:10px;margin-bottom:24px;}
 .login-logo i{font-size:28px;color:var(--accent);}
-.login-logo .signbiz-logo-icon{height:40px;width:auto;flex-shrink:0;}
+.login-logo .signbiz-logo-icon{height:44px;width:auto;flex-shrink:0;}
 .login-logo-text{font-size:18px;font-weight:500;}
 .login-logo-sub{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.05em;}
 .login-divider{display:flex;align-items:center;gap:10px;margin:16px 0;font-size:11px;color:var(--text3);}
@@ -44,9 +44,9 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 .header{background:var(--accent);padding:0 24px;display:flex;align-items:center;position:sticky;top:0;z-index:100;}
 .header-logo{display:flex;align-items:center;gap:10px;padding:14px 0;margin-right:32px;}
 .header-logo i{font-size:22px;color:rgba(255,255,255,0.9);}
-.header-logo .signbiz-logo-icon{height:34px;width:auto;flex-shrink:0;}
+.header-logo .signbiz-logo-icon{height:38px;width:auto;flex-shrink:0;}
 .header-logo-text{font-size:15px;font-weight:500;color:white;line-height:1.2;}
-.header-logo-sub{font-size:10px;color:rgba(255,255,255,0.6);letter-spacing:0.05em;text-transform:uppercase;}
+.header-logo-sub{font-size:10px;color:rgba(255,255,255,0.8);letter-spacing:0.05em;text-transform:uppercase;}
 .header-gallaudet-lockup{display:flex;align-items:center;gap:6px;margin-right:14px;flex-shrink:0;order:20;}
 .header-gallaudet-logo{height:28px;width:auto;display:none;}
 .header-gallaudet-logo[src]:not([src=""]){display:block;}
@@ -128,7 +128,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 .header-search input{border:none;outline:none;background:transparent;font-size:13px;color:white;padding:7px 0;width:180px;}
 .header-search input::placeholder{color:rgba(255,255,255,0.5);}
 .lang-toggle{display:flex;align-items:center;gap:3px;background:rgba(255,255,255,0.12);border-radius:var(--r-md);padding:3px;margin-left:12px;position:relative;}
-.lang-btn{font-size:11px;font-weight:600;padding:4px 10px;border-radius:7px;border:none;cursor:pointer;background:transparent;color:rgba(255,255,255,0.65);}
+.lang-btn{font-size:11px;font-weight:600;padding:4px 10px;border-radius:7px;border:none;cursor:pointer;background:transparent;color:rgba(255,255,255,0.85);}
 .lang-btn.active{background:white;color:var(--accent);}
 .lang-info-btn{display:flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:none;background:transparent;color:rgba(255,255,255,0.55);cursor:pointer;margin-left:2px;}
 .lang-info-btn:hover{color:white;background:rgba(255,255,255,0.18);}
@@ -158,7 +158,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 .hs-all{padding:10px 24px 0;display:flex;gap:8px;align-items:center;}
 .hs-all-btn{font-size:12px;padding:4px 14px;border-radius:20px;border:0.5px solid rgba(255,255,255,0.4);background:transparent;color:rgba(255,255,255,0.8);cursor:pointer;}
 .hs-all-btn:hover,.hs-all-btn.active{background:white;color:var(--accent);}
-.hs-label{font-size:11px;color:rgba(255,255,255,0.5);margin-left:8px;}
+.hs-label{font-size:11px;color:rgba(255,255,255,0.8);margin-left:8px;}
 .main-layout{display:grid;grid-template-columns:300px 1fr;min-height:calc(100vh - 141px);min-height:calc(100dvh - 141px);}
 .left{background:var(--bg);border-right:0.5px solid var(--border);display:flex;flex-direction:column;}
 .left-top{padding:12px 14px;border-bottom:0.5px solid var(--border);}
@@ -176,7 +176,14 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 .adv-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:10px;padding-top:10px;border-top:0.5px solid var(--border);}
 .adv-actions button{font-size:12px;padding:5px 12px;border-radius:var(--r-sm);border:0.5px solid var(--border2);background:transparent;color:var(--text);cursor:pointer;}
 .adv-actions .apply{background:var(--accent);color:white;border-color:var(--accent);}
-.result-count{font-size:11px;color:var(--text3);padding:8px 14px 4px;}
+.result-count{font-size:11px;color:var(--text3);padding:8px 14px 4px;position:relative;display:flex;align-items:center;gap:3px;}
+.count-info-wrap{display:inline-flex;}
+.count-info{background:none;border:0;padding:3px;margin:-3px 0;color:var(--text3);cursor:pointer;font-size:15px;line-height:1;border-radius:50%;display:inline-flex;}
+.count-info:hover,.count-info[aria-expanded="true"]{color:var(--accent);}
+.count-info:focus-visible{outline:2px solid var(--accent);outline-offset:1px;color:var(--accent);}
+.count-info-pop{display:none;position:absolute;left:10px;top:calc(100% + 2px);z-index:60;width:calc(100% - 20px);max-width:300px;background:var(--bg);border:0.5px solid var(--border2);border-radius:var(--r-md);box-shadow:0 6px 20px rgba(0,0,0,.14);padding:10px 12px;font-size:13px;line-height:1.55;color:var(--text2);}
+.count-info-pop b{color:var(--text);font-weight:600;}
+.count-info-wrap:not(.dismissed):hover .count-info-pop,.count-info-wrap:not(.dismissed) .count-info:focus-visible+.count-info-pop,.count-info-pop.open{display:block;}
 .word-list{flex:1;overflow-y:auto;}
 .word-list-pagination{display:flex;align-items:center;justify-content:center;gap:4px;padding:10px 8px;border-top:0.5px solid var(--border);flex-wrap:wrap;flex-shrink:0;}
 .wlp-btn{min-width:36px;height:36px;padding:0 8px;border-radius:var(--r-sm);border:0.5px solid var(--border2);background:var(--bg);color:var(--text2);font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;}
@@ -193,6 +200,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 .word-row.active{background:var(--accent-light);}
 .word-en{font-size:13px;font-weight:500;color:var(--text);flex:1;}
 .word-sub{font-size:11px;color:var(--text3);}
+.word-row.active .word-sub{color:var(--text2);}
 .pill{font-size:10px;padding:2px 7px;border-radius:20px;white-space:nowrap;flex-shrink:0;}
 .no-results{padding:24px;text-align:center;color:var(--text3);font-size:13px;}
 .ms-wrap{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;}
@@ -489,7 +497,21 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 .toast.show{opacity:1;}
 .topics-wrap{max-width:1080px;margin:0 auto;padding:40px 24px 60px;}
 .topics-hero{text-align:center;margin-bottom:36px;position:relative;}
-.topics-hero h1{font-size:26px;font-weight:500;color:var(--text);margin-bottom:8px;}
+.topics-hero h1,.topics-hero h2{font-size:26px;font-weight:500;color:var(--text);margin-bottom:8px;}
+/* "What is SignBiz?" intro at the top of the home page */
+.intro-card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--r-lg);padding:28px 30px;margin-bottom:40px;}
+.intro-card h1{font-size:26px;font-weight:600;color:var(--text);margin:0 0 10px;}
+.intro-lead{font-size:15px;line-height:1.65;color:var(--text2);max-width:760px;margin:0 0 22px;}
+.intro-lead strong{color:var(--text);}
+.intro-features{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:0 0 22px;padding:0;list-style:none;}
+.intro-features li{display:flex;gap:12px;align-items:flex-start;background:var(--bg2);border-radius:var(--r-md);padding:14px;}
+.intro-features i{font-size:22px;color:var(--accent);flex-shrink:0;line-height:1.2;width:26px;text-align:center;}
+/* "ES" language tag in place of an icon (no Spanish icon exists in the icon set) */
+.intro-lang{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;width:26px;height:20px;margin-top:2px;border-radius:5px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;letter-spacing:0.3px;line-height:1;}
+.intro-features b{display:block;font-size:14px;font-weight:600;color:var(--text);margin-bottom:3px;}
+.intro-features div>span{display:block;font-size:13px;line-height:1.5;color:var(--text2);}
+.intro-actions{display:flex;flex-wrap:wrap;gap:10px;}
+.intro-actions .btn{height:auto;padding:9px 16px;font-size:14px;}
 .topics-hero p{font-size:14px;color:var(--text2);max-width:560px;margin:0 auto;line-height:1.6;white-space:pre-wrap;}
 .topics-hero p.hero-credit{font-size:13px;font-style:italic;color:var(--text3);margin-top:10px;}
 .topics-hero p:empty{display:none;}
@@ -556,7 +578,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
   .mobile-menu-btn,.mobile-search-btn{display:flex;}
   .header-logo{margin-right:auto;gap:7px;padding:10px 0;}
   .header-logo i{font-size:19px;}
-  .header-logo .signbiz-logo-icon{height:28px;width:auto;}
+  .header-logo .signbiz-logo-icon{height:32px;width:auto;}
   .header-logo-text{font-size:13px;}
   .header-logo-sub{font-size:8px;}
   .header-nav{
@@ -649,7 +671,15 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
      Single column (not 2) so each card has room to show its full
      name + description, same content as desktop — nothing hidden. */
   .topics-wrap{padding:20px 14px 40px;}
-  .topics-hero h1{font-size:21px;}
+  .topics-hero h1,.topics-hero h2,.intro-card h1{font-size:21px;}
+  .intro-card{padding:20px 18px;margin-bottom:28px;}
+  .intro-lead{font-size:14px;margin-bottom:16px;}
+  .intro-features{gap:8px;margin-bottom:16px;}
+  .intro-features li{padding:10px 12px;align-items:center;}
+  .intro-features i{font-size:20px;}
+  .intro-lang{margin-top:0;}
+  .intro-features b{margin:0;}
+  .intro-features div>span{display:none;}   /* phone: titles only, so the topics are not pushed far down */
   .topics-hero-edit-btn{position:static;display:block;margin:0 auto 12px;}
   .topics-grid{grid-template-columns:1fr;gap:10px;}
   .topic-card{padding:16px;}
@@ -686,7 +716,34 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 .rte-editor a{color:var(--accent);text-decoration:underline;}
 .rte-editor blockquote{border-left:3px solid var(--accent);margin:8px 0;padding:4px 12px;color:var(--text2);}
 .rte-editor img,.aboutus-content-view img{max-width:100%;border-radius:var(--r-sm);display:block;margin:8px 0;}
+.rte-editor hr,.aboutus-content-view hr{border:none;border-top:1px solid var(--border2);margin:20px 0;}
+.rte-editor::after,.aboutus-content-view::after{content:"";display:block;clear:both;}
+.rte-editor h4,.aboutus-content-view h4{font-size:15px;color:var(--text);margin:1em 0 0.3em;}
+.rte-editor img{cursor:pointer;}
+.rte-editor .rte-vid{cursor:pointer;}
+.rte-editor .rte-vid iframe{pointer-events:none;}            /* click selects the video box instead of playing it */
+.rte-editor .rte-selected{outline:3px solid var(--accent);outline-offset:2px;}
+.rte-btn-label{font-size:12px;}
+.rte-objbar{position:absolute;z-index:250;display:flex;align-items:center;gap:3px;padding:5px 6px;background:var(--bg);border:0.5px solid var(--border2);border-radius:var(--r-md);box-shadow:0 6px 20px rgba(0,0,0,0.16);}
+.rte-objbar .rte-btn{font-size:12px;font-weight:600;}
+.rte-meter{font-size:12px;color:var(--text3);margin-top:6px;line-height:1.5;}
+.rte-meter.warn{color:#9a6700;}
+.rte-meter.bad{color:var(--danger);font-weight:500;}
+.rte-meter-hint{display:block;color:var(--text3);font-weight:400;}
+@media (max-width:600px){
+  /* phones: pictures set to "left/right" sit on their own line instead of squeezing the text */
+  .aboutus-content-view img[style*="float"]{float:none!important;margin:10px auto!important;display:block;}
+}
 .aboutus-content-view{font-size:14px;line-height:1.75;color:var(--text2);}
+.rte-flow p{margin:0 0 0.9em;}
+/* lists: the page-wide reset removed the indent, so bullets hung outside the text */
+.aboutus-content-view ul,.aboutus-content-view ol,.rte-editor ul,.rte-editor ol{padding-left:1.6em;margin:0.3em 0 0.9em;}
+.aboutus-content-view ul,.rte-editor ul{list-style:disc;}
+.aboutus-content-view ol,.rte-editor ol{list-style:decimal;}
+.aboutus-content-view li,.rte-editor li{margin:0.2em 0;padding-left:0.2em;}
+.aboutus-content-view li>p,.rte-editor li>p{margin:0;}
+.aboutus-content-view h3,.rte-editor h3{font-size:17px;}
+.rte-flow>p:last-child{margin-bottom:0;}
 .aboutus-content-view h1,.aboutus-content-view h2,.aboutus-content-view h3{color:var(--text);margin:1em 0 0.4em;}
 .aboutus-content-view a{color:var(--accent);text-decoration:underline;}
 .aboutus-content-view blockquote{border-left:3px solid var(--accent);margin:8px 0;padding:4px 12px;color:var(--text2);}
@@ -717,7 +774,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
    landscape, not short desktop windows. */
 @media (max-height: 500px) and (orientation: landscape){
   .header-logo{padding:8px 0;gap:6px;}
-  .signbiz-logo-icon{height:28px;}
+  .signbiz-logo-icon{height:30px;}
   .header-logo-sub{display:none;} /* reclaim vertical space — not worth an extra line of subtitle when height is this tight */
   .header-gallaudet-lockup{display:none;}
   .nav-item{font-size:12px;}
