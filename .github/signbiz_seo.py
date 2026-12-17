@@ -189,7 +189,7 @@ var chips=az?[].slice.call(az.querySelectorAll('.entry-related-list a.entry-rela
 // names only from 4 letters (so "apr" does not find contrAPRestación).
 var data=null,loading=null,failed=false,last=[],sel=-1;
 function fold(s){s=String(s||'');try{s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');}catch(e){}
- return s.toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').replace(/^ +| +$/g,'');}
+ return s.toLowerCase().replace(/&/g,' and ').replace(/['\u2019\u2018`\u00b4]/g,'').replace(/[^a-z0-9]+/g,' ').replace(/^ +| +$/g,'');}
 function h(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function load(){if(data)return Promise.resolve(data);
  if(!loading)loading=fetch('/seo-assets/search.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(d){
@@ -387,7 +387,10 @@ def footer_html(look):
 
 def page(look, title, desc, path, body, jsonld, og_image=None, canonical=None, active="", extra_js="", head=""):
     url = SITE + (canonical or path)
-    ld = "".join(f'<script type="application/ld+json">{json.dumps(j, ensure_ascii=False)}</script>' for j in jsonld)
+    # Escape < > & so text from the dictionary (e.g. "</script>") can never end the script tag early.
+    ld = "".join('<script type="application/ld+json">' + json.dumps(j, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026") + '</script>' for j in jsonld)
+    # Pages without a video picture use the site's share card (images/share-card.jpg).
+    og_image = og_image or SITE + "/images/share-card.jpg"
     img = f'<meta property="og:image" content="{esc(og_image)}">' if og_image else ""
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
