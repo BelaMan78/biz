@@ -1970,6 +1970,10 @@ function countForCard(item){
 
 window.renderTopicsLanding=function(){
   const grid=document.getElementById('topicsGrid'); if(!grid) return;
+  // "What is SignBiz?" intro: the real number of public signs (the page says "1,100+" until loaded)
+  const introCount=document.getElementById('introSignCount');
+  const nPublic=WORDS.filter(w=>!w._hidden && !isDraftEntry(w)).length;
+  if(introCount && nPublic) introCount.textContent=nPublic.toLocaleString('en-US');
   const toolbar=document.getElementById('topicsToolbar');
   if(toolbar) toolbar.style.display=isAdmin?'flex':'none';
   const editBtn=document.getElementById('topicsHeroEditBtn');

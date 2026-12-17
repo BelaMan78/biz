@@ -521,7 +521,19 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 .toast.show{opacity:1;}
 .topics-wrap{max-width:1080px;margin:0 auto;padding:40px 24px 60px;}
 .topics-hero{text-align:center;margin-bottom:36px;position:relative;}
-.topics-hero h1{font-size:26px;font-weight:500;color:var(--text);margin-bottom:8px;}
+.topics-hero h1,.topics-hero h2{font-size:26px;font-weight:500;color:var(--text);margin-bottom:8px;}
+/* "What is SignBiz?" intro at the top of the home page */
+.intro-card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--r-lg);padding:28px 30px;margin-bottom:40px;}
+.intro-card h1{font-size:26px;font-weight:600;color:var(--text);margin:0 0 10px;}
+.intro-lead{font-size:15px;line-height:1.65;color:var(--text2);max-width:760px;margin:0 0 22px;}
+.intro-lead strong{color:var(--text);}
+.intro-features{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:0 0 22px;padding:0;list-style:none;}
+.intro-features li{display:flex;gap:12px;align-items:flex-start;background:var(--bg2);border-radius:var(--r-md);padding:14px;}
+.intro-features i{font-size:22px;color:var(--accent);flex-shrink:0;line-height:1.2;}
+.intro-features b{display:block;font-size:14px;font-weight:600;color:var(--text);margin-bottom:3px;}
+.intro-features div>span{display:block;font-size:13px;line-height:1.5;color:var(--text2);}
+.intro-actions{display:flex;flex-wrap:wrap;gap:10px;}
+.intro-actions .btn{height:auto;padding:9px 16px;font-size:14px;}
 .topics-hero p{font-size:14px;color:var(--text2);max-width:560px;margin:0 auto;line-height:1.6;white-space:pre-wrap;}
 .topics-hero p.hero-credit{font-size:13px;font-style:italic;color:var(--text3);margin-top:10px;}
 .topics-hero p:empty{display:none;}
@@ -681,7 +693,14 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
      Single column (not 2) so each card has room to show its full
      name + description, same content as desktop — nothing hidden. */
   .topics-wrap{padding:20px 14px 40px;}
-  .topics-hero h1{font-size:21px;}
+  .topics-hero h1,.topics-hero h2,.intro-card h1{font-size:21px;}
+  .intro-card{padding:20px 18px;margin-bottom:28px;}
+  .intro-lead{font-size:14px;margin-bottom:16px;}
+  .intro-features{gap:8px;margin-bottom:16px;}
+  .intro-features li{padding:10px 12px;align-items:center;}
+  .intro-features i{font-size:20px;}
+  .intro-features b{margin:0;}
+  .intro-features div>span{display:none;}   /* phone: titles only, so the topics are not pushed far down */
   .topics-hero-edit-btn{position:static;display:block;margin:0 auto 12px;}
   .topics-grid{grid-template-columns:1fr;gap:10px;}
   .topic-card{padding:16px;}
@@ -995,10 +1014,24 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 
 <div class="page" id="pageTopics">
   <div class="topics-wrap">
+    <section class="intro-card" aria-labelledby="introTitle">
+      <h1 id="introTitle">What is SignBiz?</h1>
+      <p class="intro-lead"><strong>SignBiz</strong> is an American Sign Language (ASL) video dictionary of business and finance terms, developed by the Department of Business at Gallaudet University. Look up words like <strong>budget</strong>, <strong>credit score</strong> or <strong>interest rate</strong> and see how they are signed.</p>
+      <ul class="intro-features">
+        <li><i class="ti ti-video"></i><div><b><span id="introSignCount">1,100+</span> signs on video</b><span>Every term has a video showing how to sign it. Many also have an ASL explanation and an example.</span></div></li>
+        <li><i class="ti ti-language"></i><div><b>English and Spanish</b><span>Terms are shown in English, most with their Spanish translation.</span></div></li>
+        <li><i class="ti ti-users"></i><div><b>Built with Deaf professionals</b><span>Signs are informed by recordings from 20 Deaf adults with business and business-education backgrounds.</span></div></li>
+        <li><i class="ti ti-school"></i><div><b>For students and teachers</b><span>Made for high school business, personal finance and entrepreneurship classes, and for anyone at work.</span></div></li>
+      </ul>
+      <div class="intro-actions">
+        <button class="btn btn-primary" onclick="showPage('dict')"><i class="ti ti-search"></i> Search the dictionary</button>
+        <button class="btn" onclick="showPage('aboutus','mission')"><i class="ti ti-info-circle"></i> About SignBiz</button>
+      </div>
+    </section>
     <div class="topics-hero">
       <button class="btn topics-hero-edit-btn" id="topicsHeroEditBtn" style="display:none;" onclick="enterTopicsHeroEdit()"><i class="ti ti-edit"></i> Edit</button>
       <div id="topicsHeroView">
-        <h1 id="topicsHeroTitle">Browse by topic</h1>
+        <h2 id="topicsHeroTitle">Browse by topic</h2>
         <p id="topicsHeroBody">Choose a subject to see the business signs that belong to it, or jump straight to the full dictionary.</p>
       </div>
       <div class="topics-hero-form" id="topicsHeroForm" style="display:none;">
