@@ -378,7 +378,6 @@ def header_html(look, active=""):
 def footer_html(look):
     return (f'<footer class="site-footer"><div class="site-footer-inner">'
             f'<img class="site-footer-gallaudet-logo" alt="Gallaudet University Department of Business logo" src="{asset_img(look, "galfoot", "gallaudet-footer")}"/>'
-            f'<p class="site-footer-line">SignBiz is a project of Gallaudet University.</p>'
             f'<p class="site-footer-line">Developed with support from the National Endowment for Financial Education.</p>'
             f'<p class="site-footer-line"><a href="/signs/" style="color:inherit;">Browse all signs A–Z</a></p>'
             f'<p class="site-footer-copyright">© {COPYRIGHT_YEAR} Gallaudet University</p>'
