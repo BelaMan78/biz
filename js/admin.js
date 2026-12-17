@@ -28,7 +28,7 @@ const {
   renderDetail, rerenderActiveLandingSurface, safeDocId, safeHttpUrl, safeYtId, sanitizeRichHtml, richView, rteHasBlankLines,
   saveAboutExtraPagesRegistry, saveAboutTabOrder, saveBooks, setDoc, showSaving, shrinkImageSrc,
   siteContentChanged, sortHandshapes, squash, tabText, termKey, uploadHandshapeImage, vidArr, where,
-  wordAliases, writeBatch
+  wordAliases, writeBatch, isSiteImage, siteFileFor, siteImageExists
 }=ctx;
 /* ══════════════════════════════════════
    ELAN DATA IMPORT — raw "Group" .txt files
@@ -1213,6 +1213,7 @@ function rteObjOpen(sub, el){
         +'<div class="rte-sep"></div>'
         +B('left','<i class="ti ti-float-left"></i>','Left — text flows around it')+B('center','<i class="ti ti-float-center"></i>','Centre')+B('right','<i class="ti ti-float-right"></i>','Right — text flows around it')
         +'<div class="rte-sep"></div>'+B('alt','<i class="ti ti-text-caption"></i> <span class="rte-btn-label">Description</span>','Image description (for screen readers)')
+        +B('file','<i class="ti ti-file-check"></i> <span class="rte-btn-label">Use file</span>','Use a picture file on the website instead (faster for visitors)')
       : B('vtitle','<i class="ti ti-text-caption"></i> <span class="rte-btn-label">Title</span>','Video title (for screen readers)'))
     +B('remove','<i class="ti ti-trash"></i>', isImg?'Remove picture':'Remove video');
   bar.addEventListener('mousedown',e=>e.preventDefault());
@@ -1235,6 +1236,23 @@ async function rteObjAction(act){
   } else if(act==='alt'){
     const res=await rteDialog({title:'Image description', fields:[{id:'alt', label:'Describe the picture for people who cannot see it', value:el.getAttribute('alt')||'', placeholder:'e.g. The SignBiz research team at Gallaudet University'}], ok:'Save'});
     if(res) el.setAttribute('alt', (res.alt||'').trim());
+  } else if(act==='file'){
+    // Swap the picture stored in the page for the same picture saved as a file in images/.
+    // Size, position and description stay exactly as they are.
+    const cur=el.getAttribute('src')||'';
+    const guess=isSiteImage(cur) ? cur : await siteFileFor(cur);
+    const res=await rteDialog({title:'Picture file on the website',
+      fields:[{id:'p', label:'Address of the picture file', value:guess, placeholder:'/images/our-team.jpg'}],
+      note:(guess && !isSiteImage(cur)) ? 'This picture is already saved as a file on the website. Click “Use this file”, then Save the page.' : 'Upload the picture to the website’s images folder on GitHub first, then type its address here (it starts with /images/).',
+      ok:'Use this file'});
+    if(!res) return;
+    const p=(res.p||'').trim();
+    if(!isSiteImage(p)){ showToast('⚠ Please type an address like /images/our-team.jpg', 4500); return; }
+    if(!(await siteImageExists(p))){ showToast('⚠ No picture found at '+p+' — upload it to the images folder on GitHub first.', 5000); return; }
+    if(!document.contains(el)) return;
+    el.setAttribute('src', p);
+    rteObjPlace();
+    showToast('Picture now comes from '+p+' — remember to Save the page.', 4000);
   } else if(act==='vtitle'){
     const f=el.querySelector('iframe');
     const res=await rteDialog({title:'Video title', fields:[{id:'t', label:'Title (read by screen readers)', value:f?.getAttribute('title')||'', placeholder:'e.g. About SignBiz in ASL'}], ok:'Save'});
@@ -1262,7 +1280,7 @@ function rteCleanPaste(html){
   const keep=new Map();
   body.querySelectorAll('img').forEach(n=>{
     const src=n.getAttribute('src')||'';
-    if(/^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+\/=]+$/.test(src) && src.length<=RTE_IMAGE_TARGET*2){
+    if((/^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+\/=]+$/.test(src) && src.length<=RTE_IMAGE_TARGET*2) || isSiteImage(src)){
       const st=n.style, css=['max-width: 100%;'];
       if(/^\d+(\.\d+)?%$/.test(st.width)) css.push(`width: ${st.width};`, 'height: auto;');
       if(/^(left|right)$/.test(st.cssFloat)) css.push(`float: ${st.cssFloat};`, st.cssFloat==='left'?'margin: 4px 18px 10px 0;':'margin: 4px 0 10px 18px;');

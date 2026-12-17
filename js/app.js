@@ -130,6 +130,9 @@ function adminContext(){ return {
   allAboutDefs,
   allCategoryDefs,
   booksOf,
+  isSiteImage,
+  siteFileFor,
+  siteImageExists,
   buildChips,
   buildFilterPanel,
   buildFilterTags,
@@ -480,6 +483,30 @@ function safeDocId(id){ return String(id||'').replace(/[^A-Za-z0-9_-]/g,''); }
 // percent-encoded (quotes included) and decoded at runtime, so it can never
 // break out of the JS string — unlike esc(), which the browser undoes before
 // the attribute is parsed as JS. Usage: onclick="fn(${jsStr(value)})"
+// ── Pictures kept as files on the website (images/…) instead of inside the database ──
+// A picture stored in the database is downloaded by EVERY visitor when the site opens, even
+// if they never look at that page. A file in images/ is only downloaded when it is shown,
+// and the browser keeps it. Only plain /images/ addresses are accepted.
+function isSiteImage(src){ return /^\/images\/[A-Za-z0-9._-]+\.(jpe?g|png|webp|gif|svg)$/i.test(String(src||'')); }
+// Pictures that used to be stored in the database and were saved as files in images/
+// (fingerprint of the stored picture → file). The admin tools offer the file automatically.
+const SITE_IMAGE_FILES={
+  'a0c7f0a0df6bf46de7bdfd80b50ca41621d42e21f50a97178eed75046c52ce5e':'/images/our-team.jpg',
+  '987ca2fcfe04a24b2442cefa6409c0e4e7ed7e17999ade871d58f9816eccfe94':'/images/nefe-logo.png',
+  '76fbc8dbc59795b1ecbe9f04ff81a0ceccdba24769b0b2ea2c1b3df89aacae90':'/images/book-cover-billingsley.jpg',
+  'd6615d57b4ba3493232842d40b6f1c7af0356d8534594dd68f5078a64bd732cb':'/images/book-cover-kapoor.jpg'
+};
+async function siteFileFor(src){
+  if(typeof src!=='string' || !src.startsWith('data:') || !(window.crypto&&crypto.subtle)) return '';
+  try{
+    const h=new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(src)));
+    return SITE_IMAGE_FILES[Array.from(h,b=>b.toString(16).padStart(2,'0')).join('')]||'';
+  }catch(e){ return ''; }
+}
+// True if the picture file really is on the website (checked before it is saved anywhere).
+function siteImageExists(src){
+  return new Promise(res=>{ if(!isSiteImage(src)) return res(false); const i=new Image(); i.onload=()=>res(i.naturalWidth>0); i.onerror=()=>res(false); i.src=src; });
+}
 function jsStr(v){ return "decodeURIComponent('"+encodeURIComponent(String(v??'')).replace(/'/g,'%27')+"')"; }
 
 // The About Us pages (Mission/Conditions/Privacy/custom pages) use a
@@ -2156,7 +2183,7 @@ function booksOf(cf){
 }
 // Covers are stored as small data: URLs; anything else in the field is ignored, never rendered.
 function safeCover(src){
-  return (typeof src==='string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(src)) ? src : '';
+  return (typeof src==='string' && (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(src) || isSiteImage(src))) ? src : '';
 }
 function syncBookToolbar(){
   const tb=document.getElementById('catOptToolbar'); if(!tb) return;
@@ -2288,7 +2315,7 @@ function paintBookCoverPreview(){
     ? `<img src="${c}" alt="Cover preview" style="width:130px;aspect-ratio:3/4;object-fit:cover;border-radius:8px;border:0.5px solid var(--border);"/> <button class="btn" type="button" onclick="clearBookCover()" style="margin-left:10px;">Remove cover</button>`
     : `<div style="font-size:12px;color:var(--text3);">No cover yet — the book shows its title on a plain tile.</div>`;
 }
-window.clearBookCover=function(){ if(bookEditState){ bookEditState.cover=''; const f=document.getElementById('bookCoverInput'); if(f) f.value=''; paintBookCoverPreview(); } };
+window.clearBookCover=function(){ if(bookEditState){ bookEditState.cover=''; const f=document.getElementById('bookCoverInput'); if(f) f.value=''; const pi=document.getElementById('bookCoverPathInput'); if(pi) pi.value=''; paintBookCoverPreview(); } };
 window.openBookEditor=function(fieldId,bookId){
   const cf=CUSTOM_FIELDS.find(f=>f.id===fieldId); if(!cf) return;
   closeBookEditor();
@@ -2300,6 +2327,8 @@ window.openBookEditor=function(fieldId,bookId){
     <h3 style="margin:0 0 14px;">${book?'Edit book':'Add book'}</h3>
     <div class="form-field"><label>Book title</label><input type="text" id="bookTitleInput" maxlength="80" value="${esc(book?book.title:'')}"/></div>
     <div class="form-field"><label>Cover image (JPG, PNG or WebP)</label><input type="file" id="bookCoverInput" accept="image/jpeg,image/png,image/webp"/></div>
+    <div class="form-field"><label>…or a picture file on the website <span style="font-weight:400;color:var(--text3);">(faster for visitors)</span></label><input type="text" id="bookCoverPathInput" maxlength="120" placeholder="/images/book-cover.jpg" value="${esc(isSiteImage(bookEditState.cover)?bookEditState.cover:'')}"/>
+      <p id="bookCoverPathNote" style="font-size:12px;color:var(--text3);margin-top:4px;">Upload the picture to the website’s images folder on GitHub first, then type its address here.</p></div>
     <div id="bookCoverPreview" style="display:flex;align-items:flex-end;margin:6px 0 4px;"></div>
     <div id="bookEditorErr" style="display:none;color:var(--vexample,#c0392b);font-size:12px;margin-top:8px;"></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;"><button class="btn" type="button" onclick="closeBookEditor()">Cancel</button><button class="btn btn-primary" type="button" id="bookSaveBtn" onclick="saveBookEditor()">Save</button></div>
@@ -2310,17 +2339,38 @@ window.openBookEditor=function(fieldId,bookId){
   document.getElementById('bookCoverInput').onchange=async e=>{
     const f=e.target.files&&e.target.files[0]; const err=document.getElementById('bookEditorErr');
     err.style.display='none'; if(!f) return;
-    try{ bookEditState.cover=await coverFileToDataUrl(f); paintBookCoverPreview(); }
+    try{ bookEditState.cover=await coverFileToDataUrl(f); document.getElementById('bookCoverPathInput').value=''; paintBookCoverPreview(); }
     catch(ex){ err.textContent=ex.message; err.style.display='block'; e.target.value=''; }
   };
+  const pathIn=document.getElementById('bookCoverPathInput');
+  pathIn.onchange=async ()=>{
+    const v=pathIn.value.trim(), err=document.getElementById('bookEditorErr'); err.style.display='none';
+    if(!v) return;
+    if(!(await siteImageExists(v))){ err.textContent='No picture found at '+v+' — check the address (it starts with /images/) and that the file is uploaded.'; err.style.display='block'; return; }
+    if(pathIn.value.trim()!==v || !bookEditState) return;
+    bookEditState.cover=v; const f=document.getElementById('bookCoverInput'); if(f) f.value=''; paintBookCoverPreview();
+  };
+  // A cover still stored in the database that is also saved as a file: offer the file.
+  if(book && String(book.cover||'').startsWith('data:')){
+    siteFileFor(book.cover).then(p=>{
+      if(!p || !bookEditState || bookEditState.cover!==safeCover(book.cover) || pathIn.value) return;
+      pathIn.value=p; pathIn.onchange();
+      const n=document.getElementById('bookCoverPathNote'); if(n) n.textContent='This cover is also saved as a file on the website, so the file will be used when you save. Visitors download it only when they open the books.';
+    });
+  }
   paintBookCoverPreview();
   document.getElementById('bookTitleInput').focus();
 };
 window.saveBookEditor=async function(){
   if(!bookEditState) return;
+  const err=document.getElementById('bookEditorErr');
+  const typed=(document.getElementById('bookCoverPathInput')?.value||'').trim();
+  if(typed && typed!==bookEditState.cover){
+    if(!(await siteImageExists(typed))){ err.textContent='No picture found at '+typed+' — check the address (it starts with /images/) and that the file is uploaded.'; err.style.display='block'; return; }
+    bookEditState.cover=typed;
+  }
   const {fieldId,bookId,cover}=bookEditState;
   const cf=CUSTOM_FIELDS.find(f=>f.id===fieldId); if(!cf) return;
-  const err=document.getElementById('bookEditorErr');
   const title=document.getElementById('bookTitleInput').value.trim();
   if(!title){ err.textContent='Please enter the book title.'; err.style.display='block'; return; }
   const list=booksOf(cf);
