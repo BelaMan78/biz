@@ -483,6 +483,7 @@ function jsStr(v){ return "decodeURIComponent('"+encodeURIComponent(String(v??''
 // of who's writing it. Run on BOTH save (so bad HTML never reaches
 // Firestore) and render (defense in depth, in case older unsanitized
 // content is already stored).
+const RTE_VIDEO_SRC_RE=/^https:\/\/www\.youtube(-nocookie)?\.com\/embed\/[A-Za-z0-9_-]{11}(\?[A-Za-z0-9_=&;-]*)?$/;
 function sanitizeRichHtml(html){
   if(typeof DOMPurify === 'undefined'){
     // Fail closed: if the sanitizer library didn't load for some reason,
@@ -490,10 +491,20 @@ function sanitizeRichHtml(html){
     console.error('DOMPurify unavailable — stripping all HTML as a fallback.');
     return esc(String(html||''));
   }
+  if(!sanitizeRichHtml.hooked){
+    // Videos: an <iframe> is only kept when it is a YouTube embed (from the editor's
+    // "Insert video" button). Any other iframe is removed.
+    DOMPurify.addHook('uponSanitizeElement',(node,data)=>{
+      if(data.tagName!=='iframe') return;
+      const src=node.getAttribute && node.getAttribute('src')||'';
+      if(!RTE_VIDEO_SRC_RE.test(src)) node.parentNode && node.parentNode.removeChild(node);
+    });
+    sanitizeRichHtml.hooked=true;
+  }
   return DOMPurify.sanitize(String(html||''), {
-    ALLOWED_TAGS: ['b','strong','i','em','u','s','a','p','br','div','span',
-      'h1','h2','h3','ul','ol','li','blockquote','img','table','thead','tbody','tr','th','td'],
-    ALLOWED_ATTR: ['href','src','alt','title','style','target','rel'],
+    ALLOWED_TAGS: ['b','strong','i','em','u','s','sub','sup','a','p','br','hr','div','span',
+      'h1','h2','h3','h4','ul','ol','li','blockquote','img','iframe','table','thead','tbody','tr','th','td'],
+    ALLOWED_ATTR: ['href','src','alt','title','style','target','rel','allow','allowfullscreen','loading','referrerpolicy'],
     ALLOW_DATA_ATTR: false
   });
 }
@@ -1216,41 +1227,46 @@ function renderAboutSubPanel(sub){
 }
 
 function buildRteToolbar(sub){
-  // Fixed two-row layout, matching the standard Gmail-style rich-text-editor
-  // convention:
-  //   Row 1: text formatting (bold/italic/underline/strike/colour/
-  //          highlight/clear-formatting) → lists
-  //   Row 2: block format (paragraph/headings) → insert (link/image) →
-  //          layout (quote/hr) ... undo/redo pinned to the far right
+  // Two rows, Gmail-style. The buttons call editor functions from js/admin.js
+  // (only admins ever see this editor). Shortcuts: Ctrl+B / I / U, Ctrl+K = link.
+  const S=jsStr(sub), b=(title,on,icon,extra='')=>`<button type="button" class="rte-btn" title="${title}" onclick="${on}"${extra}>${icon}</button>`;
   return `<div class="rte-toolbar" id="rteToolbar_${sub}">
     <div class="rte-toolbar-row rte-row1">
-      <button class="rte-btn" title="Bold" onclick="rteExec(${jsStr(sub)},'bold')"><strong>B</strong></button>
-      <button class="rte-btn" title="Italic" onclick="rteExec(${jsStr(sub)},'italic')"><em>I</em></button>
-      <button class="rte-btn" title="Underline" onclick="rteExec(${jsStr(sub)},'underline')"><u>U</u></button>
-      <button class="rte-btn" title="Strikethrough" onclick="rteExec(${jsStr(sub)},'strikeThrough')"><s>S</s></button>
-      <button class="rte-btn rte-color-btn" title="Text colour"><i class="ti ti-letter-a"></i><input type="color" id="rteColor_${sub}" value="#1a1a18" oninput="rteExec(${jsStr(sub)},'foreColor',this.value)"/></button>
-      <button class="rte-btn rte-color-btn" title="Highlight colour"><i class="ti ti-highlight"></i><input type="color" id="rteHighlight_${sub}" value="#fff3a0" oninput="rteExec(${jsStr(sub)},'hiliteColor',this.value)"/></button>
-      <button class="rte-btn" title="Clear formatting" onclick="rteExec(${jsStr(sub)},'removeFormat')"><i class="ti ti-clear-formatting"></i></button>
+      ${b('Bold (Ctrl+B)',`rteExec(${S},'bold')`,'<strong>B</strong>',' data-cmd="bold"')}
+      ${b('Italic (Ctrl+I)',`rteExec(${S},'italic')`,'<em>I</em>',' data-cmd="italic"')}
+      ${b('Underline (Ctrl+U)',`rteExec(${S},'underline')`,'<u>U</u>',' data-cmd="underline"')}
+      ${b('Strikethrough',`rteExec(${S},'strikeThrough')`,'<s>S</s>',' data-cmd="strikeThrough"')}
+      <button type="button" class="rte-btn rte-color-btn" title="Text colour"><i class="ti ti-letter-a"></i><input type="color" id="rteColor_${sub}" value="#1a1a18" onchange="rteExec(${S},'foreColor',this.value)"/></button>
+      <button type="button" class="rte-btn rte-color-btn" title="Highlight colour"><i class="ti ti-highlight"></i><input type="color" id="rteHighlight_${sub}" value="#fff3a0" onchange="rteExec(${S},'hiliteColor',this.value)"/></button>
+      ${b('Clear formatting',`rteExec(${S},'removeFormat')`,'<i class="ti ti-clear-formatting"></i>')}
       <div class="rte-sep"></div>
-      <button class="rte-btn" title="Numbered list" onclick="rteExec(${jsStr(sub)},'insertOrderedList')"><i class="ti ti-list-numbers"></i></button>
-      <button class="rte-btn" title="Bullet list" onclick="rteExec(${jsStr(sub)},'insertUnorderedList')"><i class="ti ti-list"></i></button>
+      ${b('Numbered list',`rteExec(${S},'insertOrderedList')`,'<i class="ti ti-list-numbers"></i>',' data-cmd="insertOrderedList"')}
+      ${b('Bullet list',`rteExec(${S},'insertUnorderedList')`,'<i class="ti ti-list"></i>',' data-cmd="insertUnorderedList"')}
+      <div class="rte-sep"></div>
+      ${b('Align left',`rteExec(${S},'justifyLeft')`,'<i class="ti ti-align-left"></i>',' data-cmd="justifyLeft"')}
+      ${b('Align centre',`rteExec(${S},'justifyCenter')`,'<i class="ti ti-align-center"></i>',' data-cmd="justifyCenter"')}
+      ${b('Align right',`rteExec(${S},'justifyRight')`,'<i class="ti ti-align-right"></i>',' data-cmd="justifyRight"')}
     </div>
     <div class="rte-toolbar-row rte-row2">
-      <select class="rte-select" id="rteHeading_${sub}" onchange="rteExec(${jsStr(sub)},'formatBlock','<'+this.value+'>')">
+      <select class="rte-select" id="rteHeading_${sub}" title="Text style" onchange="rteBlock(${S},this.value)">
         <option value="p">Paragraph</option>
-        <option value="h1">Heading 1</option>
-        <option value="h2">Heading 2</option>
-        <option value="h3">Heading 3</option>
+        <option value="h2">Heading</option>
+        <option value="h3">Subheading</option>
+        <option value="h4">Small heading</option>
+        <option value="h1">Large title</option>
       </select>
       <div class="rte-sep"></div>
-      <button class="rte-btn" title="Insert link" onclick="rteInsertLink(${jsStr(sub)})"><i class="ti ti-link"></i></button>
-      <button class="rte-btn" title="Insert image" onclick="openRteImageModal(${jsStr(sub)})"><i class="ti ti-photo"></i></button>
+      ${b('Insert or edit link (Ctrl+K)',`rteInsertLink(${S})`,'<i class="ti ti-link"></i>',' data-cmd="link"')}
+      ${b('Remove link',`rteUnlink(${S})`,'<i class="ti ti-unlink"></i>')}
+      ${b('Insert image',`openRteImageModal(${S})`,'<i class="ti ti-photo"></i>')}
+      ${b('Insert YouTube video (e.g. an ASL version of this page)',`rteInsertVideo(${S})`,'<i class="ti ti-brand-youtube"></i>')}
       <div class="rte-sep"></div>
-      <button class="rte-btn" title="Blockquote" onclick="rteBlockquote(${jsStr(sub)})"><i class="ti ti-quote"></i></button>
-      <button class="rte-btn" title="Horizontal rule" onclick="rteExec(${jsStr(sub)},'insertHorizontalRule')"><i class="ti ti-minus"></i></button>
+      ${b('Quote',`rteBlock(${S},'blockquote')`,'<i class="ti ti-quote"></i>',' data-cmd="blockquote"')}
+      ${b('Horizontal line',`rteExec(${S},'insertHorizontalRule')`,'<i class="ti ti-minus"></i>')}
+      ${b('Clean up pasted formatting and extra empty lines',`rteTidy(${S})`,'<i class="ti ti-wand"></i> <span class="rte-btn-label">Clean up</span>')}
       <div class="rte-spacer"></div>
-      <button class="rte-btn" title="Undo" onclick="rteExec(${jsStr(sub)},'undo')"><i class="ti ti-arrow-back-up"></i></button>
-      <button class="rte-btn" title="Redo" onclick="rteExec(${jsStr(sub)},'redo')"><i class="ti ti-arrow-forward-up"></i></button>
+      ${b('Undo (Ctrl+Z)',`rteExec(${S},'undo')`,'<i class="ti ti-arrow-back-up"></i>')}
+      ${b('Redo (Ctrl+Y)',`rteExec(${S},'redo')`,'<i class="ti ti-arrow-forward-up"></i>')}
     </div>
   </div>`;
 }
@@ -1272,30 +1288,7 @@ function bindRteToolbar(sub){
   });
 }
 
-window.rteExec=function(sub, cmd, val){
-  const ed=document.getElementById('asRteBody_'+sub); if(!ed) return;
-  ed.focus();
-  document.execCommand(cmd, false, val||null);
-};
-window.rteBlockquote=function(sub){
-  const ed=document.getElementById('asRteBody_'+sub); if(!ed) return;
-  ed.focus();
-  document.execCommand('formatBlock',false,'blockquote');
-};
-window.rteInsertLink=function(sub){
-  const url=prompt('Enter URL (include https://):');
-  if(!url) return;
-  const ed=document.getElementById('asRteBody_'+sub); if(!ed) return;
-  ed.focus();
-  document.execCommand('createLink',false,url);
-  // Open in new tab
-  const sel=window.getSelection();
-  if(sel&&sel.anchorNode){
-    const link=sel.anchorNode.parentElement?.closest('a')||sel.focusNode?.parentElement?.closest('a');
-    if(link) link.target='_blank';
-  }
-};
-
+// rteExec / rteBlock / rteInsertLink / rteUnlink / rteInsertVideo / rteTidy live in js/admin.js.
 
  // 1MB
 

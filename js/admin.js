@@ -929,23 +929,420 @@ window.onRteImageFileChosen=async function(){
 window.confirmRteImageInsert=function(){
   const sub=rteImageTargetSub;
   if(!sub||!rteImagePendingDataUrl) return;
-  const ed=document.getElementById('asRteBody_'+sub); if(!ed) return;
+  const ed=rteEd(sub); if(!ed) return;
   ed.focus();
   const sel=window.getSelection();
-  if(rteImageSavedRange){
-    sel.removeAllRanges();
-    sel.addRange(rteImageSavedRange);
-  }
-  document.execCommand('insertImage', false, rteImagePendingDataUrl);
-  // execCommand inserts a bare <img> — give it a sane max-width so large
-  // images don't overflow the editor or the published page.
+  if(rteImageSavedRange){ sel.removeAllRanges(); sel.addRange(rteImageSavedRange); }
+  else if(!(sel.rangeCount && ed.contains(sel.anchorNode))) rteCaretToEnd(ed);
+  // One <img> with its own description. (Before, the description was copied onto every
+  // image of the page that had been saved earlier.)
   const alt=(document.getElementById('rteImageAltInput')?.value||'').trim();
-  ed.querySelectorAll('img:not([data-rte-sized])').forEach(img=>{
-    if(alt) img.alt=alt;
-    img.style.maxWidth='100%';
-    img.dataset.rteSized='1';
-  });
+  document.execCommand('insertHTML', false, `<img src="${rteImagePendingDataUrl}" alt="${esc(alt)}" style="max-width:100%;">`);
   closeRteImageModal();
+  rteChanged(sub);
+};
+
+/* ══════════════════════════════════════
+   RICH TEXT EDITOR (About us pages)
+   Toolbar buttons (built by buildRteToolbar() in js/app.js) call the window.rte… functions
+   below. Saved HTML always goes through sanitizeRichHtml(), which also removes the
+   editor-only marks used here (class, contenteditable).
+══════════════════════════════════════ */
+const RTE={};                                   // per page: {range, start}
+const rteEd=sub=>document.getElementById('asRteBody_'+sub);
+const rteEl=n=>n ? (n.nodeType===1 ? n : n.parentElement) : null;
+function rteCaretToEnd(ed){ const r=document.createRange(); r.selectNodeContents(ed); r.collapse(false); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }
+function rteSelInside(ed){ const s=getSelection(); return !!(s.rangeCount && ed.contains(s.getRangeAt(0).commonAncestorContainer)); }
+// Focus the editor and put the selection back where it was before a toolbar control
+// (colour picker, dialog…) took the focus.
+function rteFocus(sub){
+  const ed=rteEd(sub); if(!ed) return null;
+  const inside=rteSelInside(ed), saved=RTE[sub]?.range;
+  if(document.activeElement!==ed) ed.focus({preventScroll:true});
+  if(!inside || !rteSelInside(ed)){
+    const s=getSelection();
+    if(saved && ed.contains(saved.commonAncestorContainer)){ s.removeAllRanges(); s.addRange(saved); }
+    else rteCaretToEnd(ed);
+  }
+  return ed;
+}
+function rteCurrentBlock(sub){
+  const ed=rteEd(sub), s=getSelection(); if(!ed||!s.rangeCount) return 'p';
+  let n=rteEl(s.anchorNode);
+  if(n && n.closest('blockquote') && ed.contains(n.closest('blockquote'))) return 'blockquote';
+  while(n && n!==ed){ if(/^(P|H[1-6]|LI|DIV)$/.test(n.tagName)) return n.tagName.toLowerCase(); n=n.parentElement; }
+  return 'p';
+}
+function rteSyncToolbar(sub){
+  const tb=document.getElementById('rteToolbar_'+sub), ed=rteEd(sub); if(!tb||!ed||!rteSelInside(ed)) return;
+  const n=rteEl(getSelection().anchorNode);
+  tb.querySelectorAll('[data-cmd]').forEach(bt=>{
+    const c=bt.dataset.cmd; let on=false;
+    try{
+      if(c==='link') on=!!(n && n.closest('a') && ed.contains(n.closest('a')));
+      else if(c==='blockquote') on=!!(n && n.closest('blockquote') && ed.contains(n.closest('blockquote')));
+      else on=document.queryCommandState(c);
+    }catch(e){}
+    bt.classList.toggle('active', on);
+  });
+  const sel=document.getElementById('rteHeading_'+sub), blk=rteCurrentBlock(sub);
+  if(sel) sel.value=/^h[1-4]$/.test(blk) ? blk : 'p';
+}
+let rteMeterTimer=null;
+function rteChanged(sub){
+  rteSyncToolbar(sub);
+  if(rteObj && !document.contains(rteObj.el)) rteObjClose(); else rteObjPlace();
+  clearTimeout(rteMeterTimer); rteMeterTimer=setTimeout(()=>rteMeter(sub), 250);
+}
+// "Page size" line under the editor: About pages are sent to every visitor in one bundle,
+// so big pictures make the whole site slower (and a page over ~950 KB cannot be saved).
+function rteMeter(sub){
+  const ed=rteEd(sub), m=document.getElementById('rteMeter_'+sub); if(!ed||!m) return;
+  const kb=Math.round(new Blob([ed.innerHTML]).size/1024);
+  const imgs=ed.querySelectorAll('img').length, vids=ed.querySelectorAll('iframe').length;
+  const parts=[`Page size: <b>${kb} KB</b>`];
+  if(imgs) parts.push(`${imgs} picture${imgs>1?'s':''}`);
+  if(vids) parts.push(`${vids} video${vids>1?'s':''}`);
+  let cls='', tip='';
+  if(kb>800){ cls='bad'; tip='Too large — remove or replace a picture, or the page may not save.'; }
+  else if(kb>350){ cls='warn'; tip='Large — every visitor downloads the About pages, so keep pictures few and small.'; }
+  m.className='rte-meter'+(cls?' '+cls:'');
+  m.innerHTML=parts.join(' · ')+(tip?` — ${tip}`:'')+'<span class="rte-meter-hint">Tip: click a picture or video to resize it, move it or add a description.</span>';
+}
+const rteStartHtml=sub=>sanitizeRichHtml(rteEd(sub)?.innerHTML||'');
+const rteDirty=sub=>RTE[sub]?.start!=null && rteStartHtml(sub)!==RTE[sub].start;
+// Videos can't be edited as text: mark their box as one block (removed again when saved).
+function rteMarkVideos(ed){
+  ed.querySelectorAll('iframe').forEach(f=>{ const w=f.parentElement; if(w && w!==ed){ w.setAttribute('contenteditable','false'); w.classList.add('rte-vid'); } });
+}
+function rteSetup(sub){
+  const ed=rteEd(sub); if(!ed) return;
+  rteMarkVideos(ed);
+  RTE[sub]={range:null, start:rteStartHtml(sub)};
+  if(!document.getElementById('rteMeter_'+sub)){ const m=document.createElement('div'); m.id='rteMeter_'+sub; m.className='rte-meter'; ed.after(m); }
+  rteMeter(sub);
+  if(ed.dataset.rteReady) return;
+  ed.dataset.rteReady='1';
+  ed.addEventListener('input',()=>rteChanged(sub));
+  ed.addEventListener('paste',e=>rtePaste(sub,e));
+  ed.addEventListener('drop',e=>rteDrop(sub,e));
+  ed.addEventListener('dragover',e=>{ if([...(e.dataTransfer?.types||[])].includes('Files')) e.preventDefault(); });
+  ed.addEventListener('click',e=>{ const t=e.target.closest('img,.rte-vid'); if(t && ed.contains(t)) rteObjOpen(sub,t); else rteObjClose(); });
+  ed.addEventListener('keydown',e=>{
+    if((e.ctrlKey||e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase()==='k'){ e.preventDefault(); window.rteInsertLink(sub); }
+    if(e.key==='Escape') rteObjClose();
+  });
+}
+if(!window.__rteGlobal){
+  window.__rteGlobal=true;
+  document.addEventListener('selectionchange',()=>{
+    const s=getSelection(); if(!s.rangeCount) return;
+    const ed=rteEl(s.anchorNode)?.closest('.rte-editor'); if(!ed || !ed.id.startsWith('asRteBody_')) return;
+    const sub=ed.id.slice('asRteBody_'.length);
+    (RTE[sub]||(RTE[sub]={})).range=s.getRangeAt(0).cloneRange();
+    rteSyncToolbar(sub);
+  });
+  document.addEventListener('mousedown',e=>{ if(rteObj && !e.target.closest('#rteObjBar,[data-rte-dialog]') && e.target.closest('img,.rte-vid')!==rteObj.el) rteObjClose(); });
+  window.addEventListener('scroll',()=>rteObjPlace(),{passive:true});
+  window.addEventListener('resize',()=>rteObjPlace());
+  window.addEventListener('beforeunload',e=>{
+    const open=Object.keys(RTE).filter(sub=>document.getElementById('asEditForm_'+sub)?.style.display==='block' && rteDirty(sub));
+    if(open.length){ e.preventDefault(); e.returnValue=''; }
+  });
+}
+
+// Simple dialog with text fields → Promise of {id: value} (null = cancelled, {remove:true} = remove button).
+function rteDialog({title, fields, ok='OK', remove=null, note=''}){
+  return new Promise(resolve=>{
+    const ov=document.createElement('div');
+    ov.className='modal-overlay show'; ov.style.zIndex='1200'; ov.dataset.rteDialog='1';
+    ov.innerHTML=`<div class="modal-box" style="max-width:440px;" role="dialog" aria-label="${esc(title)}">
+      <div class="modal-title"><span>${esc(title)}</span><button class="modal-close" type="button" data-x aria-label="Close"><i class="ti ti-x"></i></button></div>
+      <div style="padding:12px 0 4px;">${fields.map(f=>`<div class="form-field"><label>${esc(f.label)}</label><input type="text" data-f="${esc(f.id)}" value="${esc(f.value||'')}" placeholder="${esc(f.placeholder||'')}"/></div>`).join('')}
+      ${note?`<p style="font-size:12px;color:var(--text3);margin-top:2px;">${esc(note)}</p>`:''}</div>
+      <div class="modal-footer">${remove?`<button class="btn" type="button" data-rm style="margin-right:auto;color:var(--danger);">${esc(remove)}</button>`:''}<button class="btn" type="button" data-x>Cancel</button><button class="btn btn-primary" type="button" data-ok>${esc(ok)}</button></div>
+    </div>`;
+    const done=v=>{ ov.remove(); resolve(v); };
+    ov.addEventListener('click',e=>{
+      if(e.target===ov || e.target.closest('[data-x]')) done(null);
+      else if(e.target.closest('[data-ok]')) done(Object.fromEntries([...ov.querySelectorAll('[data-f]')].map(i=>[i.dataset.f, i.value])));
+      else if(e.target.closest('[data-rm]')) done({remove:true});
+    });
+    ov.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); ov.querySelector('[data-ok]').click(); } else if(e.key==='Escape') done(null); });
+    document.body.appendChild(ov);
+    setTimeout(()=>{ const i=ov.querySelector('[data-f]'); if(i){ i.focus(); i.select(); } }, 30);
+  });
+}
+function rteSelectNode(node){ const r=document.createRange(); r.selectNode(node); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }
+function rteRestore(ed, range){ ed.focus({preventScroll:true}); if(range){ const s=getSelection(); s.removeAllRanges(); s.addRange(range); } }
+
+window.rteExec=function(sub, cmd, val){
+  const ed=rteFocus(sub); if(!ed) return;
+  // Colours as <span style="color:…"> — the browser's default <font color> was dropped when saving.
+  const css=(cmd==='foreColor'||cmd==='hiliteColor');
+  if(css) document.execCommand('styleWithCSS', false, true);
+  document.execCommand(cmd, false, val ?? null);
+  if(css) document.execCommand('styleWithCSS', false, false);
+  rteChanged(sub);
+};
+window.rteBlock=function(sub, tag){
+  const ed=rteFocus(sub); if(!ed) return;
+  if(tag==='blockquote' && rteCurrentBlock(sub)==='blockquote') tag='p';      // second click = back to normal text
+  document.execCommand('formatBlock', false, '<'+tag+'>');
+  rteChanged(sub);
+};
+// "www.nefe.org" → https://www.nefe.org/ (it used to become a broken link on our own site),
+// "name@example.com" → mailto:, "/signs/" and "#…" stay as they are.
+function rteNormalizeUrl(u){
+  const s=String(u||'').trim(); if(!s) return '';
+  if(/^(mailto|tel):/i.test(s)) return s;
+  if(/^[^\s@\/]+@[^\s@\/]+\.[a-z]{2,}$/i.test(s)) return 'mailto:'+s;
+  if(/^[\/#?]/.test(s)) return s;
+  return safeHttpUrl(s);
+}
+const rteIsExternal=href=>/^https?:/i.test(href) && !/^https?:\/\/(www\.)?signbusiness\.org(\/|$)/i.test(href);
+function rteLinkTarget(a){
+  if(rteIsExternal(a.getAttribute('href')||'')){ a.target='_blank'; a.rel='noopener noreferrer'; }
+  else { a.removeAttribute('target'); a.removeAttribute('rel'); }
+}
+window.rteInsertLink=async function(sub){
+  const ed=rteFocus(sub); if(!ed) return;
+  const s=getSelection(), range=s.rangeCount ? s.getRangeAt(0).cloneRange() : null;
+  const a0=rteEl(s.anchorNode)?.closest('a'), a=(a0 && ed.contains(a0)) ? a0 : null;
+  const selText=range ? range.toString() : '';
+  const res=await rteDialog({
+    title: a ? 'Edit link' : 'Insert link',
+    fields:[{id:'url', label:'Web address', value:a ? a.getAttribute('href') : '', placeholder:'e.g. www.nefe.org, /signs/ or name@example.com'},
+            {id:'text', label:'Text to show', value:a ? a.textContent : selText, placeholder:'Leave empty to show the web address'}],
+    ok: a ? 'Update' : 'Insert', remove: a ? 'Remove link' : null,
+    note:'Links to other websites open in a new tab.'
+  });
+  rteRestore(ed, range);
+  if(!res) return;
+  if(res.remove){ if(a){ rteSelectNode(a); document.execCommand('unlink'); } rteChanged(sub); return; }
+  const href=rteNormalizeUrl(res.url);
+  if(!href){ showToast('⚠ That web address does not look right. Example: www.nefe.org'); return; }
+  const text=(res.text||'').trim();
+  if(a){
+    a.setAttribute('href', href); if(text && text!==a.textContent) a.textContent=text; rteLinkTarget(a);
+  } else if(range && !range.collapsed && (!text || text===selText)){
+    document.execCommand('createLink', false, href);
+    ed.querySelectorAll('a').forEach(x=>{ if(x.getAttribute('href')===href) rteLinkTarget(x); });
+  } else {
+    const label=text || href.replace(/^mailto:/i,'').replace(/^https?:\/\//i,'').replace(/\/$/,'');
+    const ext=rteIsExternal(href);
+    document.execCommand('insertHTML', false, `<a href="${esc(href)}"${ext?' target="_blank" rel="noopener noreferrer"':''}>${esc(label)}</a>&nbsp;`);
+  }
+  rteChanged(sub);
+};
+window.rteUnlink=function(sub){
+  const ed=rteFocus(sub); if(!ed) return;
+  const s=getSelection(), a=rteEl(s.anchorNode)?.closest('a');
+  if(s.isCollapsed && a && ed.contains(a)) rteSelectNode(a);
+  document.execCommand('unlink');
+  rteChanged(sub);
+};
+
+/* ── Videos (YouTube) ── */
+function rteVideoHtml(id, title){
+  return `<div style="position:relative;width:100%;padding-top:56.25%;margin:12px 0;border-radius:8px;overflow:hidden;background:#000;">`
+    +`<iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0" title="${esc(title||'Video')}" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" `
+    +`allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+}
+window.rteInsertVideo=async function(sub){
+  const ed=rteFocus(sub); if(!ed) return;
+  const s=getSelection(), range=s.rangeCount ? s.getRangeAt(0).cloneRange() : null;
+  const res=await rteDialog({
+    title:'Insert YouTube video',
+    fields:[{id:'url', label:'YouTube link', placeholder:'https://youtu.be/… or https://www.youtube.com/watch?v=…'},
+            {id:'title', label:'Video title (for screen readers)', placeholder:'e.g. About SignBiz in ASL'}],
+    ok:'Insert', note:'Tip: an ASL video of this page makes it easier to read for many Deaf visitors.'
+  });
+  rteRestore(ed, range);
+  if(!res) return;
+  const id=extractYtId(res.url);
+  if(!YT_ID_RE.test(id)){ showToast('⚠ That does not look like a YouTube link.'); return; }
+  document.execCommand('insertHTML', false, rteVideoHtml(id, (res.title||'').trim())+'<p><br></p>');
+  rteMarkVideos(ed);
+  rteChanged(sub);
+};
+
+/* ── Picture / video tools: click one in the editor ── */
+let rteObj=null;            // {sub, el}
+function rteObjClose(){
+  document.getElementById('rteObjBar')?.remove();
+  if(rteObj) rteObj.el.classList.remove('rte-selected');
+  rteObj=null;
+}
+function rteObjPlace(){
+  const bar=document.getElementById('rteObjBar'); if(!bar||!rteObj) return;
+  const r=rteObj.el.getBoundingClientRect();
+  const above=r.top - bar.offsetHeight - 8;
+  bar.style.top=(window.scrollY + (above>70 ? above : r.top+8))+'px';
+  bar.style.left=(window.scrollX + Math.max(8, Math.min(r.left, window.innerWidth - bar.offsetWidth - 8)))+'px';
+}
+function rteObjOpen(sub, el){
+  if(rteObj && rteObj.el===el) return;
+  rteObjClose();
+  rteObj={sub, el}; el.classList.add('rte-selected');
+  const isImg=el.tagName==='IMG';
+  const B=(act, inner, title)=>`<button type="button" class="rte-btn" data-act="${act}" title="${title}">${inner}</button>`;
+  const bar=document.createElement('div'); bar.id='rteObjBar'; bar.className='rte-objbar';
+  bar.innerHTML=(isImg
+      ? B('w33','S','Small (one third of the width)')+B('w50','M','Medium (half the width)')+B('w100','L','Full width')
+        +'<div class="rte-sep"></div>'
+        +B('left','<i class="ti ti-float-left"></i>','Left — text flows around it')+B('center','<i class="ti ti-float-center"></i>','Centre')+B('right','<i class="ti ti-float-right"></i>','Right — text flows around it')
+        +'<div class="rte-sep"></div>'+B('alt','<i class="ti ti-text-caption"></i> <span class="rte-btn-label">Description</span>','Image description (for screen readers)')
+      : B('vtitle','<i class="ti ti-text-caption"></i> <span class="rte-btn-label">Title</span>','Video title (for screen readers)'))
+    +B('remove','<i class="ti ti-trash"></i>', isImg?'Remove picture':'Remove video');
+  bar.addEventListener('mousedown',e=>e.preventDefault());
+  bar.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(b) rteObjAction(b.dataset.act); });
+  document.body.appendChild(bar);
+  rteObjPlace();
+}
+async function rteObjAction(act){
+  if(!rteObj) return;
+  const {sub, el}=rteObj, st=el.style;
+  if(/^w\d+$/.test(act)){
+    st.width=act.slice(1)+'%'; st.maxWidth='100%'; st.height='auto';
+    if(act==='w100'){ st.float=''; st.margin=''; }
+  } else if(act==='left' || act==='right'){
+    st.float=act; st.margin=(act==='left') ? '4px 18px 10px 0' : '4px 0 10px 18px';
+    if(!st.width || st.width==='100%') st.width='50%';
+  } else if(act==='center'){
+    st.float=''; st.display='block'; st.margin='10px auto';
+    if(!st.width) st.width='50%';
+  } else if(act==='alt'){
+    const res=await rteDialog({title:'Image description', fields:[{id:'alt', label:'Describe the picture for people who cannot see it', value:el.getAttribute('alt')||'', placeholder:'e.g. The SignBiz research team at Gallaudet University'}], ok:'Save'});
+    if(res) el.setAttribute('alt', (res.alt||'').trim());
+  } else if(act==='vtitle'){
+    const f=el.querySelector('iframe');
+    const res=await rteDialog({title:'Video title', fields:[{id:'t', label:'Title (read by screen readers)', value:f?.getAttribute('title')||'', placeholder:'e.g. About SignBiz in ASL'}], ok:'Save'});
+    if(res && f) f.setAttribute('title', (res.t||'').trim()||'Video');
+  } else if(act==='remove'){
+    const ed=rteEd(sub); rteObjClose(); ed.focus({preventScroll:true}); rteSelectNode(el);
+    document.execCommand('delete');                       // through the editor, so Undo brings it back
+    if(document.contains(el)) el.remove();
+    rteChanged(sub); return;
+  }
+  rteChanged(sub);
+}
+
+/* ── Paste & drop ── */
+function rteUnwrap(n){ const p=n.parentNode; if(!p) return; while(n.firstChild) p.insertBefore(n.firstChild, n); p.removeChild(n); }
+// Text pasted from Word, Google Docs or a web page brings its own fonts, sizes and colours
+// (the "Our Team" page had Arial / rgb(34,34,34) leftovers). Keep the structure only.
+function rteCleanPaste(html){
+  const body=new DOMParser().parseFromString(html, 'text/html').body;
+  let dropped=0;
+  body.querySelectorAll('style,meta,link,script,title,xml,template').forEach(n=>n.remove());
+  try{ body.querySelectorAll('o\\:p').forEach(rteUnwrap); }catch(e){}
+  body.querySelectorAll('img,picture,svg,video,iframe,object,embed').forEach(n=>{ dropped+=n.tagName==='IMG'?1:0; n.remove(); });
+  body.querySelectorAll('b,strong').forEach(n=>{ const w=n.style.fontWeight; if(n.id?.startsWith('docs-internal-guid') || w==='normal' || w==='400') rteUnwrap(n); });
+  // Bold / italic / underline written as CSS (Google Docs) → real tags
+  body.querySelectorAll('span[style]').forEach(sp=>{
+    const st=sp.style, wrap=tag=>{ const t=document.createElement(tag); while(sp.firstChild) t.appendChild(sp.firstChild); sp.appendChild(t); };
+    if(st.fontWeight==='bold' || +st.fontWeight>=600) wrap('b');
+    if(st.fontStyle==='italic') wrap('i');
+    if(/underline/.test(st.textDecoration||'')) wrap('u');
+  });
+  body.querySelectorAll('*').forEach(n=>{
+    const ta=n.style?.textAlign;
+    [...n.attributes].forEach(at=>{ if(!['href','colspan','rowspan'].includes(at.name)) n.removeAttribute(at.name); });
+    if(ta && /^(center|right|justify)$/.test(ta) && /^(P|H[1-6]|DIV|LI)$/.test(n.tagName)) n.style.textAlign=ta;
+  });
+  body.querySelectorAll('font,span').forEach(rteUnwrap);
+  body.querySelectorAll('h5,h6').forEach(h=>{ const t=document.createElement('h4'); while(h.firstChild) t.appendChild(h.firstChild); h.replaceWith(t); });
+  body.querySelectorAll('a[href]').forEach(rteLinkTarget);
+  return {html: rteTidyDom(sanitizeRichHtml(body.innerHTML)).html, dropped};
+}
+async function rteInsertImageFiles(sub, files, range){
+  for(const f of files){
+    try{
+      const r=await rteImageToDataUrl(f);
+      const ed=rteEd(sub); if(!ed) return;
+      rteRestore(ed, range && ed.contains(range.commonAncestorContainer) ? range : null);
+      if(!rteSelInside(ed)) rteCaretToEnd(ed);
+      document.execCommand('insertHTML', false, `<img src="${r.url}" alt="" style="max-width:100%;">`);
+      range=null;
+      showToast('Picture added — '+r.note+' Click it to add a description.', 4500);
+    }catch(err){ showToast('⚠ '+(err?.message||err), 4000); }
+  }
+  rteChanged(sub);
+}
+async function rtePaste(sub, e){
+  const cd=e.clipboardData; if(!cd) return;
+  const files=[...(cd.files||[])].filter(f=>/^image\//.test(f.type));
+  const html=cd.getData('text/html');
+  const htmlText=html ? new DOMParser().parseFromString(html,'text/html').body.textContent.trim() : '';
+  if(files.length && !htmlText){          // a picture (screenshot, copied image): resize it like the image button does
+    e.preventDefault();
+    const s=getSelection();
+    await rteInsertImageFiles(sub, files, s.rangeCount ? s.getRangeAt(0).cloneRange() : null);
+    return;
+  }
+  if(html){
+    e.preventDefault();
+    const {html:clean, dropped}=rteCleanPaste(html);
+    document.execCommand('insertHTML', false, clean);
+    if(dropped) showToast(`Pasted. ${dropped} picture${dropped>1?'s were':' was'} left out — add pictures with the image button.`, 4500);
+    rteChanged(sub);
+  }
+  // plain text: the browser pastes it as it is
+}
+function rteDrop(sub, e){
+  const files=[...(e.dataTransfer?.files||[])].filter(f=>/^image\//.test(f.type));
+  if(!files.length) return;
+  e.preventDefault();
+  const ed=rteEd(sub), r=document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
+  rteInsertImageFiles(sub, files, (r && ed.contains(r.startContainer)) ? r : null);
+}
+
+/* ── Clean up ── leftover styles from pasted text and runs of empty lines ── */
+const RTE_JUNK_CSS=/^(font-family|font-size|font-variant.*|font-feature-settings|letter-spacing|word-spacing|orphans|widows|text-indent|text-transform|white-space|line-height|caret-color|-webkit-.*|text-decoration-(thickness|style|color)|font-stretch|font-optical-sizing|font-kerning|vertical-align)$/;
+function rteTidyDom(html){
+  const box=document.createElement('div'); box.innerHTML=html;
+  let changes=0;
+  box.querySelectorAll('[style]').forEach(n=>{
+    const st=n.style, before=st.cssText;
+    for(let i=st.length-1;i>=0;i--){
+      const p=st[i], v=st.getPropertyValue(p).trim().toLowerCase();
+      const plain=(p==='color' && /^(rgb\(34, 34, 34\)|rgb\(0, 0, 0\)|black|#000|#000000|rgb\(26, 26, 24\))$/.test(v))
+        || (p==='background-color' && /^(rgb\(255, 255, 255\)|white|#fff|#ffffff|transparent|rgba\(0, 0, 0, 0\))$/.test(v))
+        || (p==='font-weight' && /^(400|normal)$/.test(v)) || (p==='font-style' && v==='normal')
+        || (p==='text-align' && /^(start|left)$/.test(v));
+      if(RTE_JUNK_CSS.test(p) || plain) st.removeProperty(p);
+    }
+    if(st.cssText!==before) changes++;
+    if(!st.length) n.removeAttribute('style');
+  });
+  box.querySelectorAll('span:not([style]),font').forEach(n=>{ rteUnwrap(n); changes++; });
+  box.querySelectorAll('b,strong,i,em,u,s').forEach(n=>{ if(!n.textContent.trim() && !n.querySelector('img,br')){ n.remove(); changes++; } });
+  // empty lines: keep at most one in a row, none at the start or end
+  const blank=n=>n.nodeType===1 && /^(P|DIV|H[1-6])$/.test(n.tagName) && !n.textContent.replace(/\u00a0/g,' ').trim() && !n.querySelector('img,iframe,hr,table');
+  let prevBlank=true;
+  [...box.childNodes].forEach(n=>{
+    if(n.nodeType===3 && !n.data.trim()) return;
+    const b=blank(n);
+    if(b && prevBlank){ n.remove(); changes++; return; }
+    if(b && /^H/.test(n.tagName)){ const p=document.createElement('p'); p.innerHTML='<br>'; n.replaceWith(p); changes++; }
+    prevBlank=b;
+  });
+  let last=box.lastElementChild;
+  while(last && blank(last)){ const prev=last.previousElementSibling; last.remove(); changes++; last=prev; }
+  return {html:box.innerHTML, changes};
+}
+window.rteTidy=function(sub){
+  const ed=rteFocus(sub); if(!ed) return;
+  rteObjClose();
+  ed.querySelectorAll('.rte-vid').forEach(w=>{ w.removeAttribute('contenteditable'); w.classList.remove('rte-vid'); if(!w.className) w.removeAttribute('class'); });
+  const {html, changes}=rteTidyDom(ed.innerHTML);
+  if(!changes){ rteMarkVideos(ed); showToast('Nothing to clean up — the page is already tidy.'); return; }
+  const r=document.createRange(); r.selectNodeContents(ed); const s=getSelection(); s.removeAllRanges(); s.addRange(r);
+  document.execCommand('insertHTML', false, html);          // through the editor, so Undo brings it back
+  rteMarkVideos(ed);
+  rteChanged(sub);
+  showToast(`Cleaned up ${changes} item${changes>1?'s':''} (leftover fonts, colours and empty lines). Undo if you don't like it.`, 4500);
 };
 window.enterAboutSubEdit=function(sub){
   const ed=document.getElementById('asRteBody_'+sub);
@@ -956,8 +1353,12 @@ window.enterAboutSubEdit=function(sub){
   document.getElementById('asTitleView_'+sub).style.display='none';
   document.getElementById('asEditBtn_'+sub).style.display='none';
   document.getElementById('asEditForm_'+sub).style.display='block';
+  rteSetup(sub);
 };
-window.cancelAboutSubEdit=function(sub){
+window.cancelAboutSubEdit=function(sub, force){
+  if(!force && rteDirty(sub) && !confirm('Discard your changes to this page?')) return;
+  rteObjClose();
+  if(RTE[sub]) RTE[sub].start=null;
   document.getElementById('asBodyView_'+sub).style.display='';
   document.getElementById('asTitleView_'+sub).style.display='';
   document.getElementById('asEditBtn_'+sub).style.display=$.isAdmin?'flex':'none';
@@ -972,6 +1373,7 @@ window.saveAboutSub=async function(sub){
   const def=allAboutDefs().find(d=>d.key===sub); if(!def) return;
   const title=document.getElementById('asTitleInput_'+sub).value.trim()||def.defaultTitle;
   const label=(document.getElementById('asLabelInput_'+sub)?.value||'').trim()||def.label;
+  rteObjClose();
   const body=sanitizeRichHtml(document.getElementById('asRteBody_'+sub).innerHTML);
   // Firestore documents max out at 1 MiB; embedded base64 images are the usual culprit.
   if(new Blob([title+body]).size>950000){ showToast('⚠ This page is too large to save (images count). Remove or shrink an image.'); return; }
@@ -985,7 +1387,7 @@ window.saveAboutSub=async function(sub){
     $.ABOUT_SUB_CONTENT[sub]={title,body};
     document.getElementById('asTitleView_'+sub).textContent=title;
     document.getElementById('asBodyView_'+sub).innerHTML=body;
-    cancelAboutSubEdit(sub);
+    cancelAboutSubEdit(sub, true);
     renderAboutTabBar();
     renderHeaderNav();
     showToast('Saved');
