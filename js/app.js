@@ -328,9 +328,12 @@ function wordAliases(w){
   return src.map(a=>String(a??'').trim()).filter(Boolean);
 }
 // First alias containing the (already folded) query, or '' if none.
-function aliasMatch(w,ql){ return ql ? (wordAliases(w).find(a=>foldText(a).includes(ql))||'') : ''; }
+// Search ignores apostrophes, so "cashier's", "cashier’s" and "cashiers" all find CASHIER’S CHECK.
+function noApos(s){ return String(s??'').replace(/['’‘`´ʼ]/g,''); }
+function searchHas(text,ql){ return noApos(foldText(text)).includes(noApos(ql)); }
+function aliasMatch(w,ql){ return ql ? (wordAliases(w).find(a=>searchHas(a,ql))||'') : ''; }
 function wordMatchesQuery(w,ql){
-  return foldText(w.en).includes(ql) || foldText(w.es).includes(ql) || !!aliasMatch(w,ql);
+  return searchHas(w.en,ql) || searchHas(w.es,ql) || !!aliasMatch(w,ql);
 }
 
 /* ══ MEANING GROUPS ══
@@ -3248,7 +3251,8 @@ function foldText(s){ return Array.from(String(s??'')).map(c=>c.normalize('NFD')
 // 2 = a later word starts with it (DOWN PAYMENT), 3 = contains it anywhere (AUTOPAY, COPAY),
 // 4 = only the other language matches. Same rank → A–Z.
 function searchRankText(text,ql){
-  const t=foldText(text); if(!t) return 9;
+  const t=noApos(foldText(text)); if(!t) return 9;
+  ql=noApos(ql);
   if(t===ql) return 0;
   if(t.startsWith(ql)) return 1;
   if(t.split(/[^a-z0-9]+/).some(part=>part.startsWith(ql))) return 2;
@@ -3287,7 +3291,7 @@ function buildAcItems(q){
       const it=showEs?{id:w.id,label:es,sub:name}:{id:w.id,label:name,sub:es||''};
       // If the hit came only from an alias, say so ("JUNK BOND · also called high-yield bond")
       // so it's clear why this entry showed up for what was typed.
-      if(!foldText(w.en).includes(ql) && !foldText(w.es).includes(ql)){
+      if(!searchHas(w.en,ql) && !searchHas(w.es,ql)){
         const al=aliasMatch(w,ql);
         if(al){ it.sub='also called '+al; it.aliasHit=al; }
       }
@@ -3533,12 +3537,13 @@ function renderWordListPagination(totalPages){
     else if(pages[pages.length-1]!=='…') pages.push('…');
   }
 
-  const btn=(label,page,opts={})=>`<button class="wlp-btn${opts.active?' active':''}" ${opts.disabled?'disabled':''} ${page?`onclick="goToWordPage(${page})"`:''}>${label}</button>`;
+  const es=currentLang==='es';
+  const btn=(label,page,opts={})=>`<button class="wlp-btn${opts.active?' active':''}" ${opts.disabled?'disabled':''} ${page?`onclick="goToWordPage(${page})"`:''} aria-label="${opts.aria||((es?'Página ':'Page ')+label)}"${opts.active?' aria-current="page"':''}>${label}</button>`;
 
   pagEl.innerHTML=
-    btn('<i class="ti ti-chevron-left"></i>',wordListPage-1,{disabled:wordListPage===1})+
+    btn('<i class="ti ti-chevron-left" aria-hidden="true"></i>',wordListPage-1,{disabled:wordListPage===1,aria:es?'Página anterior':'Previous page'})+
     pages.map(p=>p==='…'?`<span class="wlp-ellipsis">…</span>`:btn(String(p),p,{active:p===wordListPage})).join('')+
-    btn('<i class="ti ti-chevron-right"></i>',wordListPage+1,{disabled:wordListPage===totalPages});
+    btn('<i class="ti ti-chevron-right" aria-hidden="true"></i>',wordListPage+1,{disabled:wordListPage===totalPages,aria:es?'Página siguiente':'Next page'});
 }
 
 window.goToWordPage=function(page){
