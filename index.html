@@ -1016,7 +1016,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
   <div class="topics-wrap">
     <section class="intro-card" aria-labelledby="introTitle">
       <h1 id="introTitle">What is SignBiz?</h1>
-      <p class="intro-lead"><strong>SignBiz</strong> is an American Sign Language (ASL) video dictionary of business and finance terms, developed by the Department of Business at Gallaudet University. Look up words like <strong>budget</strong>, <strong>credit score</strong> or <strong>interest rate</strong> and see how they are signed.</p>
+      <p class="intro-lead"><strong>SignBiz</strong> is an American Sign Language (ASL) video dictionary of business and finance terms, developed by a research team in the Department of Business at Gallaudet University. Look up words like <strong>budget</strong>, <strong>credit score</strong> or <strong>interest rate</strong> and see how they are signed.</p>
       <ul class="intro-features">
         <li><i class="ti ti-video"></i><div><b><span id="introSignCount">1,100+</span> signs on video</b><span>Every term has a video showing how to sign it. Many also have an ASL explanation and an example.</span></div></li>
         <li><i class="ti ti-language"></i><div><b>English and Spanish</b><span>Terms are shown in English, most with their Spanish translation.</span></div></li>
@@ -1363,12 +1363,18 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
     <div class="modal-title"><span>Insert image</span><button class="modal-close" onclick="closeRteImageModal()"><i class="ti ti-x"></i></button></div>
     <div style="padding:20px;">
       <div class="form-field">
-        <label>Choose image file (max 1MB)</label>
+        <label>Choose image file</label>
         <input type="file" id="rteImageFileInput" accept="image/*" onchange="onRteImageFileChosen()"/>
+        <p style="font-size:12px;color:var(--text3);margin-top:4px;">Large photos are made smaller automatically, so pages stay fast.</p>
+      </div>
+      <div class="form-field">
+        <label>Image description <span style="font-weight:400;color:var(--text3);">(for screen readers)</span></label>
+        <input type="text" id="rteImageAltInput" maxlength="300" placeholder="e.g. The SignBiz research team at Gallaudet University"/>
       </div>
       <p id="rteImageError" style="display:none;font-size:12px;color:var(--danger);margin-top:4px;"></p>
       <div id="rteImagePreviewWrap" style="display:none;margin-top:12px;">
-        <img id="rteImagePreview" style="max-width:100%;max-height:200px;border-radius:var(--r-md);border:0.5px solid var(--border2);"/>
+        <img id="rteImagePreview" alt="" style="max-width:100%;max-height:200px;border-radius:var(--r-md);border:0.5px solid var(--border2);"/>
+        <p id="rteImageInfo" style="font-size:12px;color:var(--text3);margin-top:4px;"></p>
       </div>
     </div>
     <div class="modal-footer"><button class="btn" onclick="closeRteImageModal()">Cancel</button><button class="btn btn-primary" id="rteImageInsertBtn" onclick="confirmRteImageInsert()" disabled><i class="ti ti-photo"></i> Insert</button></div>

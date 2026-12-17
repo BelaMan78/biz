@@ -838,7 +838,36 @@ async function deleteWordDoc(id){
 let rteImageTargetSub=null;
 let rteImageSavedRange=null;
 let rteImagePendingDataUrl=null;
-const RTE_IMAGE_MAX_BYTES=1024*1024;
+const RTE_IMAGE_MAX_BYTES=1024*1024;        // GIF / SVG are kept as they are, so they must be under this
+const RTE_IMAGE_MAX_SIDE=1400;               // px — twice the page width, sharp on phones and Retina screens
+const RTE_IMAGE_TARGET=220000;               // data-URL length to aim for (~160 KB): every visitor downloads it
+// Photos straight from a camera or phone are often 1–5 MB. They are resized and re-saved as JPEG
+// in the browser, because the About/Contact pages are sent to every visitor in one bundle
+// (publicSnapshot/site, max ~900 KB) — one big photo can make every page of the site slower.
+async function rteImageToDataUrl(file){
+  if(/^image\/(gif|svg\+xml)$/.test(file.type)){
+    if(file.size>RTE_IMAGE_MAX_BYTES) throw new Error(`That file is ${(file.size/1024/1024).toFixed(2)}MB — please choose a GIF or SVG under 1MB.`);
+    return {url:await fileToB64(file), note:''};
+  }
+  if(!/^image\//.test(file.type)) throw new Error('Please choose an image file (JPG, PNG, WebP…).');
+  if(file.size>20*1024*1024) throw new Error('That image is too large (max 20 MB).');
+  const src=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>rej(new Error('Could not read that image.')); i.src=src; });
+    let scale=Math.min(1, RTE_IMAGE_MAX_SIDE/img.naturalWidth, RTE_IMAGE_MAX_SIDE/img.naturalHeight);
+    let out='', w=0, h=0, q=0.85;
+    for(let tries=0; tries<8; tries++){
+      w=Math.max(1,Math.round(img.naturalWidth*scale)); h=Math.max(1,Math.round(img.naturalHeight*scale));
+      const c=document.createElement('canvas'); c.width=w; c.height=h;
+      const ctx=c.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,w,h); ctx.drawImage(img,0,0,w,h);
+      out=c.toDataURL('image/jpeg',q);
+      if(out.length<=RTE_IMAGE_TARGET) break;
+      if(q>0.65) q-=0.1; else scale*=0.85;      // first lower the quality a little, then the size
+    }
+    const kb=Math.round(out.length*0.75/1024);
+    return {url:out, note:`Will be saved as ${w} × ${h} px, about ${kb} KB.`};
+  } finally { URL.revokeObjectURL(src); }
+}
 window.openRteImageModal=function(sub){
   rteImageTargetSub=sub;
   // Save the current cursor position in the editor so we can restore it
@@ -847,6 +876,8 @@ window.openRteImageModal=function(sub){
   const sel=window.getSelection();
   rteImageSavedRange = (sel && sel.rangeCount && ed && ed.contains(sel.anchorNode)) ? sel.getRangeAt(0).cloneRange() : null;
   document.getElementById('rteImageFileInput').value='';
+  const altIn=document.getElementById('rteImageAltInput'); if(altIn) altIn.value='';
+  const infoEl=document.getElementById('rteImageInfo'); if(infoEl) infoEl.textContent='';
   document.getElementById('rteImageError').style.display='none';
   document.getElementById('rteImagePreviewWrap').style.display='none';
   document.getElementById('rteImageInsertBtn').disabled=true;
@@ -865,14 +896,13 @@ window.onRteImageFileChosen=async function(){
   document.getElementById('rteImageInsertBtn').disabled=true;
   rteImagePendingDataUrl=null;
   if(!f) return;
-  if(f.size>RTE_IMAGE_MAX_BYTES){
-    errEl.textContent=`That file is ${(f.size/1024/1024).toFixed(2)}MB — please choose an image under 1MB.`;
-    errEl.style.display='block';
-    inp.value='';
-    return;
-  }
-  const dataUrl=await fileToB64(f);
+  let res;
+  try{ res=await rteImageToDataUrl(f); }
+  catch(err){ errEl.textContent=err?.message||String(err); errEl.style.display='block'; inp.value=''; return; }
+  if(inp.files[0]!==f) return;   // another file was chosen meanwhile
+  const dataUrl=res.url;
   rteImagePendingDataUrl=dataUrl;
+  const info=document.getElementById('rteImageInfo'); if(info) info.textContent=res.note;
   const previewImg=document.getElementById('rteImagePreview');
   previewImg.src=dataUrl;
   document.getElementById('rteImagePreviewWrap').style.display='block';
@@ -891,7 +921,9 @@ window.confirmRteImageInsert=function(){
   document.execCommand('insertImage', false, rteImagePendingDataUrl);
   // execCommand inserts a bare <img> — give it a sane max-width so large
   // images don't overflow the editor or the published page.
+  const alt=(document.getElementById('rteImageAltInput')?.value||'').trim();
   ed.querySelectorAll('img:not([data-rte-sized])').forEach(img=>{
+    if(alt) img.alt=alt;
     img.style.maxWidth='100%';
     img.dataset.rteSized='1';
   });
