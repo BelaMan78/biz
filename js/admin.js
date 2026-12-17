@@ -855,7 +855,26 @@ async function rteImageToDataUrl(file){
   try{
     const img=await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>rej(new Error('Could not read that image.')); i.src=src; });
     let scale=Math.min(1, RTE_IMAGE_MAX_SIDE/img.naturalWidth, RTE_IMAGE_MAX_SIDE/img.naturalHeight);
+    const kbOf=u=>Math.round(u.length*0.75/1024);
+    // Already small enough (an optimized logo or photo): keep the file exactly as it is.
+    if(scale===1 && file.size*1.37<=RTE_IMAGE_TARGET){
+      const url=await fileToB64(file);
+      return {url, note:`Kept as it is: ${img.naturalWidth} × ${img.naturalHeight} px, about ${kbOf(url)} KB.`};
+    }
     let out='', w=0, h=0, q=0.85;
+    // Logos, drawings and screenshots (PNG/WebP) stay PNG when that is small enough:
+    // sharp edges and a see-through background are kept. Photos become JPEG.
+    if(/^image\/(png|webp)$/.test(file.type)){
+      w=Math.max(1,Math.round(img.naturalWidth*scale)); h=Math.max(1,Math.round(img.naturalHeight*scale));
+      const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(img,0,0,w,h);
+      const png=c.toDataURL('image/png');
+      // The browser does not squeeze PNGs much: if the original file is smaller, use the original.
+      if(file.size*1.37<=RTE_IMAGE_TARGET && file.size*1.37<png.length){
+        const url=await fileToB64(file);
+        return {url, note:`Kept as it is (smaller than a resized copy): ${img.naturalWidth} × ${img.naturalHeight} px, about ${kbOf(url)} KB.`};
+      }
+      if(png.length<=RTE_IMAGE_TARGET) return {url:png, note:`Will be saved as ${w} × ${h} px, about ${kbOf(png)} KB.`};
+    }
     for(let tries=0; tries<8; tries++){
       w=Math.max(1,Math.round(img.naturalWidth*scale)); h=Math.max(1,Math.round(img.naturalHeight*scale));
       const c=document.createElement('canvas'); c.width=w; c.height=h;
@@ -864,8 +883,7 @@ async function rteImageToDataUrl(file){
       if(out.length<=RTE_IMAGE_TARGET) break;
       if(q>0.65) q-=0.1; else scale*=0.85;      // first lower the quality a little, then the size
     }
-    const kb=Math.round(out.length*0.75/1024);
-    return {url:out, note:`Will be saved as ${w} × ${h} px, about ${kb} KB.`};
+    return {url:out, note:`Will be saved as ${w} × ${h} px, about ${kbOf(out)} KB.`};
   } finally { URL.revokeObjectURL(src); }
 }
 window.openRteImageModal=function(sub){

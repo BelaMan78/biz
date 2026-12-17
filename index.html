@@ -529,7 +529,9 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 .intro-lead strong{color:var(--text);}
 .intro-features{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:0 0 22px;padding:0;list-style:none;}
 .intro-features li{display:flex;gap:12px;align-items:flex-start;background:var(--bg2);border-radius:var(--r-md);padding:14px;}
-.intro-features i{font-size:22px;color:var(--accent);flex-shrink:0;line-height:1.2;}
+.intro-features i{font-size:22px;color:var(--accent);flex-shrink:0;line-height:1.2;width:26px;text-align:center;}
+/* "ES" language tag in place of an icon (no Spanish icon exists in the icon set) */
+.intro-lang{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;width:26px;height:20px;margin-top:2px;border-radius:5px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;letter-spacing:0.3px;line-height:1;}
 .intro-features b{display:block;font-size:14px;font-weight:600;color:var(--text);margin-bottom:3px;}
 .intro-features div>span{display:block;font-size:13px;line-height:1.5;color:var(--text2);}
 .intro-actions{display:flex;flex-wrap:wrap;gap:10px;}
@@ -699,6 +701,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
   .intro-features{gap:8px;margin-bottom:16px;}
   .intro-features li{padding:10px 12px;align-items:center;}
   .intro-features i{font-size:20px;}
+  .intro-lang{margin-top:0;}
   .intro-features b{margin:0;}
   .intro-features div>span{display:none;}   /* phone: titles only, so the topics are not pushed far down */
   .topics-hero-edit-btn{position:static;display:block;margin:0 auto 12px;}
@@ -1019,9 +1022,9 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
       <p class="intro-lead"><strong>SignBiz</strong> is an American Sign Language (ASL) video dictionary of business and finance terms, developed by a research team in the Department of Business at Gallaudet University. Look up words like <strong>budget</strong>, <strong>credit score</strong> or <strong>interest rate</strong> and see how they are signed.</p>
       <ul class="intro-features">
         <li><i class="ti ti-video"></i><div><b><span id="introSignCount">1,100+</span> signs on video</b><span>Every term has a video showing how to sign it. Many also have an ASL explanation and an example.</span></div></li>
-        <li><i class="ti ti-language"></i><div><b>English and Spanish</b><span>Terms are shown in English, most with their Spanish translation.</span></div></li>
+        <li><span class="intro-lang" aria-hidden="true">ES</span><div><b>English and Spanish</b><span>Terms are shown in English, most with their Spanish translation.</span></div></li>
         <li><i class="ti ti-users"></i><div><b>Built with Deaf professionals</b><span>Signs are informed by recordings from 20 Deaf adults with business and business-education backgrounds.</span></div></li>
-        <li><i class="ti ti-school"></i><div><b>For students and teachers</b><span>Made for high school business, personal finance and entrepreneurship classes, and for anyone at work.</span></div></li>
+        <li><i class="ti ti-world"></i><div><b>Open to all learners</b><span>For anyone who wants to learn business and finance signs: students, teachers, new signers and professionals.</span></div></li>
       </ul>
       <div class="intro-actions">
         <button class="btn btn-primary" onclick="showPage('dict')"><i class="ti ti-search"></i> Search the dictionary</button>
