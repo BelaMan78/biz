@@ -344,7 +344,15 @@ function wordMatchesQuery(w,ql){
 // Variant numbers are 2–9 ("ACCIDENT 2"); a name like "RULE OF 72" is never split.
 function meaningBase(en){ return String(en??'').trim().replace(/\s+[2-9]$/,''); }
 function meaningNum(en){ const m=/\s+([2-9])$/.exec(String(en??'').trim()); return m?Number(m[1]):1; }
-function meaningKey(w){ return termKey(meaningBase(w&&w.en)); }
+// meaningKey runs for every word on each list redraw; folding the text is slow, so remember
+// it per word (recomputed whenever the word's name changes).
+const MEANING_KEY_CACHE=new WeakMap();
+function meaningKey(w){
+  if(!w || typeof w!=='object') return termKey(meaningBase(w&&w.en));
+  const en=w.en, c=MEANING_KEY_CACHE.get(w);
+  if(c && c.en===en) return c.key;
+  const key=termKey(meaningBase(en)); MEANING_KEY_CACHE.set(w,{en,key}); return key;
+}
 function meaningGroup(w){
   if(!w) return [];
   const k=meaningKey(w);
@@ -3402,12 +3410,15 @@ function countInfoHtml(o){
   // a real example from this list
   let line2='';
   if(grouped){
-    const multi=o.shown.filter(w=>meaningGroup(w).length>1);
+    // how many signs each word has, counted once for the whole list (not once per word)
+    const cnt=new Map(); visibleWords().forEach(x=>{ const k=meaningKey(x); cnt.set(k,(cnt.get(k)||0)+1); });
+    const gsize=w=>cnt.get(meaningKey(w))||1;
+    const multi=o.shown.filter(w=>gsize(w)>1);
     let ex=null;
     for(const name of COUNT_EXAMPLES){ ex=multi.find(w=>meaningBase(w.en).toUpperCase()===name); if(ex) break; }
     if(!ex) ex=multi.slice().sort((a,b)=>meaningBase(a.en).localeCompare(meaningBase(b.en)))[0];
     if(ex){
-      const n=meaningGroup(ex).length, name=esc((es && groupedEs(ex)) || meaningBase(ex.en));
+      const n=gsize(ex), name=esc((es && groupedEs(ex)) || meaningBase(ex.en));
       line2 = es ? ` Algunas palabras tienen más de una seña, según el significado. Por ejemplo, <b>${name}</b> tiene ${n} señas; en la lista aparece “${n} significados” a su lado.`
                  : ` Some words have more than one sign, depending on the meaning. For example, <b>${name}</b> has ${n} signs; the list shows “${n} meanings” next to it.`;
     }
