@@ -1990,7 +1990,7 @@ window.renderTopicsLanding=function(){
   const allCard=`<div class="topic-card all-signs" onclick="${topicsManageMode?'':"goToTopic(null)"}">
       <div class="topic-card-icon"><i class="ti ti-list"></i></div>
       <div class="topic-card-name">All signs</div>
-      <div class="topic-card-count">${visibleWords().length} sign${visibleWords().length===1?'':'s'}</div>
+      <div class="topic-card-count">${visibleWords().length.toLocaleString('en-US')} sign${visibleWords().length===1?'':'s'}</div>
     </div>`;
 
   const items=landingCardItems();
@@ -2009,7 +2009,7 @@ window.renderTopicsLanding=function(){
         <span class="topic-card-drag-handle"><i class="ti ti-grip-vertical"></i></span>
         <div class="topic-card-icon" style="background:${cc[0]};color:${cc[1]}"><i class="ti ${iconFor(item.value)}"></i></div>
         <div class="topic-card-name">${esc(item.value)}</div>
-        <div class="topic-card-count">${count} sign${count===1?'':'s'}</div>
+        <div class="topic-card-count">${count.toLocaleString('en-US')} sign${count===1?'':'s'}</div>
         ${desc}${pending}
         <div class="topic-card-mg-actions">
           <button class="topic-card-mg-btn danger" onclick="event.stopPropagation();removeTopicsCard(${jsStr(item.colName)},${jsStr(item.id)})"><i class="ti ti-eye-off"></i> Remove card</button>
@@ -2019,7 +2019,7 @@ window.renderTopicsLanding=function(){
     return `<div class="topic-card${count===0?' topic-card-empty':''}" onclick="${item.kind==='topic'?`goToTopic(${jsStr(item.value)})`:`goToCategoryOptions(${jsStr(item.id)})`}">
       <div class="topic-card-icon" style="background:${cc[0]};color:${cc[1]}"><i class="ti ${iconFor(item.value)}"></i></div>
       <div class="topic-card-name">${esc(item.value)}</div>
-      <div class="topic-card-count">${count} sign${count===1?'':'s'}</div>
+      <div class="topic-card-count">${count.toLocaleString('en-US')} sign${count===1?'':'s'}</div>
       ${desc}
     </div>`;
   }).join('');
@@ -2381,7 +2381,7 @@ window.renderCategoryOptionsPage=function(fieldId){
         <span class="topic-card-drag-handle"><i class="ti ti-grip-vertical"></i></span>
         <div class="topic-card-icon" style="background:${cc[0]};color:${cc[1]}"><i class="ti ${iconFor(opt.value)}"></i></div>
         <div class="topic-card-name">${esc(chapterCardLabel(opt,books))}</div>
-        <div class="topic-card-count">${opt.count} sign${opt.count===1?'':'s'}</div>
+        <div class="topic-card-count">${opt.count.toLocaleString('en-US')} sign${opt.count===1?'':'s'}</div>
         ${desc}${pending}
         ${bookPickerHtml(fieldId,opt,books)}
         <div class="topic-card-mg-actions">
@@ -2393,7 +2393,7 @@ window.renderCategoryOptionsPage=function(fieldId){
     return `<div class="topic-card" onclick="goToCategoryOption(${jsStr(fieldId)},${jsStr(opt.value)})">
       <div class="topic-card-icon" style="background:${cc[0]};color:${cc[1]}"><i class="ti ${iconFor(opt.value)}"></i></div>
       <div class="topic-card-name">${esc(chapterCardLabel(opt,books))}</div>
-      <div class="topic-card-count">${opt.count} sign${opt.count===1?'':'s'}</div>
+      <div class="topic-card-count">${opt.count.toLocaleString('en-US')} sign${opt.count===1?'':'s'}</div>
       ${desc}
     </div>`;
   }).join('');
@@ -3384,7 +3384,22 @@ window.doFilter=function(){
   const shown=grouped?collapseMeanings(list):list;
   const total=grouped?new Set(words.map(meaningKey)).size:words.length;
 
-  document.getElementById('resultCount').textContent=shown.length===total?`${shown.length} signs`:`${shown.length} of ${total} signs`;
+  // The list shows each WORD once; a word with several meanings has several signs
+  // (videos). Say which unit is counted, so "1,147" here and "1,215 signs" on the
+  // home page don't look like a mismatch.
+  const es=currentLang==='es', fmt=n=>n.toLocaleString('en-US');
+  const rc=document.getElementById('resultCount');
+  if(grouped){
+    rc.textContent = shown.length===total
+      ? (es?`${fmt(total)} palabras · ${fmt(words.length)} señas`:`${fmt(total)} words · ${fmt(words.length)} signs`)
+      : (es?`${fmt(shown.length)} de ${fmt(total)} palabras`:`${fmt(shown.length)} of ${fmt(total)} words`);
+    rc.title = es?'Algunas palabras tienen más de una seña, según el significado.':'Some words have more than one sign, depending on the meaning.';
+  } else {
+    rc.textContent = shown.length===total
+      ? (es?`${fmt(total)} señas`:`${fmt(total)} signs`)
+      : (es?`${fmt(shown.length)} de ${fmt(total)} señas`:`${fmt(shown.length)} of ${fmt(total)} signs`);
+    rc.title='';
+  }
   filteredWordList=shown;
   wordListPage=1; // any new search/filter always starts back at page 1
   renderWordListPage();
