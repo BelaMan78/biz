@@ -208,7 +208,14 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 .adv-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:10px;padding-top:10px;border-top:0.5px solid var(--border);}
 .adv-actions button{font-size:12px;padding:5px 12px;border-radius:var(--r-sm);border:0.5px solid var(--border2);background:transparent;color:var(--text);cursor:pointer;}
 .adv-actions .apply{background:var(--accent);color:white;border-color:var(--accent);}
-.result-count{font-size:11px;color:var(--text3);padding:8px 14px 4px;}
+.result-count{font-size:11px;color:var(--text3);padding:8px 14px 4px;position:relative;display:flex;align-items:center;gap:3px;}
+.count-info-wrap{display:inline-flex;}
+.count-info{background:none;border:0;padding:3px;margin:-3px 0;color:var(--text3);cursor:pointer;font-size:15px;line-height:1;border-radius:50%;display:inline-flex;}
+.count-info:hover,.count-info[aria-expanded="true"]{color:var(--accent);}
+.count-info:focus-visible{outline:2px solid var(--accent);outline-offset:1px;color:var(--accent);}
+.count-info-pop{display:none;position:absolute;left:10px;top:calc(100% + 2px);z-index:60;width:calc(100% - 20px);max-width:300px;background:var(--bg);border:0.5px solid var(--border2);border-radius:var(--r-md);box-shadow:0 6px 20px rgba(0,0,0,.14);padding:10px 12px;font-size:13px;line-height:1.55;color:var(--text2);}
+.count-info-pop b{color:var(--text);font-weight:600;}
+.count-info-wrap:not(.dismissed):hover .count-info-pop,.count-info-wrap:not(.dismissed) .count-info:focus-visible+.count-info-pop,.count-info-pop.open{display:block;}
 .word-list{flex:1;overflow-y:auto;}
 .word-list-pagination{display:flex;align-items:center;justify-content:center;gap:4px;padding:10px 8px;border-top:0.5px solid var(--border);flex-wrap:wrap;flex-shrink:0;}
 .wlp-btn{min-width:36px;height:36px;padding:0 8px;border-radius:var(--r-sm);border:0.5px solid var(--border2);background:var(--bg);color:var(--text2);font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;}

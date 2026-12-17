@@ -3371,6 +3371,42 @@ function wordMatchesFilters(w, opts={}){
   return true;
 }
 
+// (i) next to "1,147 words · 1,215 signs": what the two numbers mean, with a real example
+const COUNT_EXAMPLES=['ACCIDENT','INTEREST','CREDIT','BALANCE','ABANDON'];
+function countInfoHtml(words, nWords, es){
+  const fmt=n=>n.toLocaleString('en-US');
+  const groups=new Map();
+  words.forEach(w=>{ const k=meaningKey(w); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(w); });
+  const multi=[...groups.values()].filter(g=>g.length>1);
+  let ex=null;
+  for(const name of COUNT_EXAMPLES){ ex=multi.find(g=>meaningBase(g[0].en).toUpperCase()===name); if(ex) break; }
+  if(!ex) ex=multi.sort((a,b)=>meaningBase(a[0].en).localeCompare(meaningBase(b[0].en)))[0];
+  let exTxt='';
+  if(ex){
+    const first=ex.slice().sort((a,b)=>meaningNum(a.en)-meaningNum(b.en))[0];
+    const name=esc((es && groupedEs(first)) || meaningBase(first.en)), n=ex.length;
+    exTxt = es ? ` Por ejemplo, <b>${name}</b> tiene ${n} señas; en la lista aparece “${n} significados” a su lado.`
+               : ` For example, <b>${name}</b> has ${n} signs; the list shows “${n} meanings” next to it.`;
+  }
+  const body = es
+    ? `Aquí hay <b>${fmt(nWords)} palabras</b> y <b>${fmt(words.length)} señas</b> en video. Algunas palabras tienen más de una seña, según el significado.${exTxt}`
+    : `The list has <b>${fmt(nWords)} words</b> and <b>${fmt(words.length)} signs</b> on video. Some words have more than one sign, depending on the meaning.${exTxt}`;
+  return `<span class="count-info-wrap" onmouseenter="this.classList.remove('dismissed')" onfocusout="this.classList.remove('dismissed')"><button type="button" class="count-info" aria-label="${es?'¿Qué significan estos números?':'What do these numbers mean?'}" aria-expanded="false" aria-controls="countInfoPop" onclick="toggleCountInfo(event)"><i class="ti ti-info-circle" aria-hidden="true"></i></button><span class="count-info-pop" id="countInfoPop" role="note">${body}</span></span>`;
+}
+window.toggleCountInfo=function(e){
+  e.stopPropagation();
+  const b=e.currentTarget, p=document.getElementById('countInfoPop'); if(!p) return;
+  const open=!p.classList.contains('open');
+  p.classList.toggle('open',open); b.setAttribute('aria-expanded',String(open));
+};
+function closeCountInfo(byKey){
+  document.getElementById('countInfoPop')?.classList.remove('open');
+  if(byKey) document.querySelector('.count-info-wrap')?.classList.add('dismissed');   // stay closed until the pointer/focus leaves
+  document.querySelector('.count-info')?.setAttribute('aria-expanded','false');
+}
+document.addEventListener('click',e=>{ if(!e.target.closest('.count-info-wrap')) closeCountInfo(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeCountInfo(true); });
+
 window.doFilter=function(){
   const words=visibleWords();
   const list=words.filter(w=>wordMatchesFilters(w)).sort((a,b)=>{
@@ -3386,19 +3422,19 @@ window.doFilter=function(){
 
   // The list shows each WORD once; a word with several meanings has several signs
   // (videos). Say which unit is counted, so "1,147" here and "1,215 signs" on the
-  // home page don't look like a mismatch.
+  // home page don't look like a mismatch. The (i) button explains it (hover, tap, keyboard).
   const es=currentLang==='es', fmt=n=>n.toLocaleString('en-US');
   const rc=document.getElementById('resultCount');
+  rc.removeAttribute('title');
   if(grouped){
-    rc.textContent = shown.length===total
+    const txt = shown.length===total
       ? (es?`${fmt(total)} palabras · ${fmt(words.length)} señas`:`${fmt(total)} words · ${fmt(words.length)} signs`)
       : (es?`${fmt(shown.length)} de ${fmt(total)} palabras`:`${fmt(shown.length)} of ${fmt(total)} words`);
-    rc.title = es?'Algunas palabras tienen más de una seña, según el significado.':'Some words have more than one sign, depending on the meaning.';
+    rc.innerHTML=`<span>${txt}</span>`+countInfoHtml(words, total, es);
   } else {
     rc.textContent = shown.length===total
       ? (es?`${fmt(total)} señas`:`${fmt(total)} signs`)
       : (es?`${fmt(shown.length)} de ${fmt(total)} señas`:`${fmt(shown.length)} of ${fmt(total)} signs`);
-    rc.title='';
   }
   filteredWordList=shown;
   wordListPage=1; // any new search/filter always starts back at page 1
