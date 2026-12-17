@@ -2547,6 +2547,13 @@ function renderDictContextBar(){
   }
   if(actions) actions.style.display=(lessons.length||legacy||(opt&&isAdmin))?'flex':'none';
 }
+// Picking a word closes the Lesson Materials panel, so the sign is right there (no second click).
+function closeLessonPanel(){
+  const panel=document.getElementById('dictLessonPanel'); if(!panel || panel.style.display==='none') return;
+  panel.style.display='none';
+  document.getElementById('dictLessonToggle')?.setAttribute('aria-expanded','false');
+  const ch=document.getElementById('dictLessonChevron'); if(ch) ch.className='ti ti-chevron-down';
+}
 window.toggleLessonPanel=function(){
   const panel=document.getElementById('dictLessonPanel'), btn=document.getElementById('dictLessonToggle');
   const open=panel.style.display==='none';
@@ -3575,6 +3582,7 @@ window.selectWord=async function(id){
   const w=WORDS.find(x=>x.id===id); if(!w) return;
   if(isDraftEntry(w) && !isAdmin) return; // not ready for the public yet
   activeWord=w.id; activeVideoType='how'; activeVideoIndices={how:0, concept:0, example:0};
+  closeLessonPanel();
   syncUrl();
   renderWordListPage();
   renderDetail(w); // render immediately with whatever's cached (fast UI)
