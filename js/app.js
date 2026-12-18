@@ -1170,8 +1170,8 @@ function renderContactSubPanelHtml(){
     `</div>`,
     `<div style="background:var(--bg);border-radius:var(--r-lg);border:0.5px solid var(--border);padding:28px 32px;">`,
       `<p style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:16px;">Send us a message</p>`,
-      `<div class="form-field"><label>Type of enquiry *</label>`,
-        `<div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;" id="contactTypeGroup">`,
+      `<div class="form-field"><label id="contactTypeLbl">Type of enquiry *</label>`,
+        `<div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;" id="contactTypeGroup" role="radiogroup" aria-labelledby="contactTypeLbl" aria-required="true">`,
           cLabel('general','general','General question'),
           cLabel('student','student','HS student question'),
           cLabel('teacher','teacher','Teacher / educator'),
@@ -1182,13 +1182,13 @@ function renderContactSubPanelHtml(){
         `<p style="font-size:12px;font-weight:600;color:#7c3aed;display:flex;align-items:center;gap:5px;margin-bottom:6px;"><i class="ti ti-microscope"></i> Researcher access request</p>`,
         `<p style="font-size:12px;color:#6d28d9;line-height:1.6;">Please include your institution, research topic, and intended use of the data in your message.</p>`,
       `</div>`,
-      `<div class="form-field"><label for="contactName">Your name *</label><input type="text" id="contactName" autocomplete="name" placeholder="First and last name"/></div>`,
-      `<div class="form-field" id="contactOrgField" style="display:none;"><label for="contactOrg">Organisation / Institution *</label><input type="text" id="contactOrg" placeholder="School, university, or organisation name"/></div>`,
-      `<div class="form-field"><label for="contactEmail">Email address *</label><input type="email" id="contactEmail" autocomplete="email" placeholder="your@email.com"/></div>`,
-      `<div class="form-field"><label for="contactMessage">Message *</label><textarea id="contactMessage" style="min-height:140px;" placeholder="Tell us what is on your mind..."></textarea></div>`,
+      `<div class="form-field"><label for="contactName">Your name *</label><input type="text" id="contactName" aria-required="true" autocomplete="name" placeholder="First and last name"/></div>`,
+      `<div class="form-field" id="contactOrgField" style="display:none;"><label for="contactOrg">Organisation / Institution *</label><input type="text" id="contactOrg" aria-required="true" placeholder="School, university, or organisation name"/></div>`,
+      `<div class="form-field"><label for="contactEmail">Email address *</label><input type="email" id="contactEmail" aria-required="true" autocomplete="email" placeholder="your@email.com"/></div>`,
+      `<div class="form-field"><label for="contactMessage">Message *</label><textarea id="contactMessage" aria-required="true" style="min-height:140px;" placeholder="Tell us what is on your mind..."></textarea></div>`,
       `<div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;" aria-hidden="true"><label for="contactHoneypot">Leave this field blank</label><input type="text" id="contactHoneypot" name="contactHoneypot" tabindex="-1" autocomplete="off"/></div>`,
-      `<div id="contactError" style="display:none;font-size:12px;color:var(--danger);margin-bottom:10px;padding:8px 12px;background:var(--danger-light);border-radius:var(--r-sm);"></div>`,
-      `<div id="contactSuccess" style="display:none;font-size:13px;color:var(--success);padding:14px;background:var(--success-light);border-radius:var(--r-md);margin-bottom:10px;line-height:1.6;"></div>`,
+      `<div id="contactError" role="alert" style="display:none;font-size:12px;color:var(--danger);margin-bottom:10px;padding:8px 12px;background:var(--danger-light);border-radius:var(--r-sm);"></div>`,
+      `<div id="contactSuccess" role="status" style="display:none;font-size:13px;color:var(--success);padding:14px;background:var(--success-light);border-radius:var(--r-md);margin-bottom:10px;line-height:1.6;"></div>`,
       `<div style="display:flex;gap:8px;align-items:center;"><button class="btn btn-primary" id="contactSubmitBtn" onclick="submitContactForm()"><i class="ti ti-send"></i> Send message</button></div>`,
     `</div>`
   ].join('');
@@ -1732,6 +1732,9 @@ window.addEventListener('popstate',()=>{ if(_urlReady) restoreFromUrl(); });
 window.showPage=function(p,extra){
   syncUrl();
   if(p==='admin'&&!isAdmin){ showPage('login'); return; }
+  // The old stand-alone Contact page is now the About us › Contact tab (one form, so the
+  // form's labels and the message that is sent always belong to the form on screen).
+  if(p==='contact'){ showPage('aboutus','contact_sub'); return; }
   closeMobileMenu();
   // Reset scroll position — otherwise navigating from something scrolled
   // partway down (e.g. a Topic card near the bottom of a long Topics
@@ -4329,13 +4332,18 @@ window.submitContactForm=async function(){
     return;
   }
 
-  // Validate
-  if(!type){ errEl.textContent='Please select a type of enquiry.'; errEl.style.display='block'; return; }
-  if(!name){ errEl.textContent='Please enter your name.'; errEl.style.display='block'; return; }
-  if(!/^[^\s@?&,;<>"']+@[^\s@?&,;<>"']+\.[^\s@?&,;<>"']+$/.test(email)){ errEl.textContent='Please enter a valid email address.'; errEl.style.display='block'; return; }
-  if((type==='teacher'||type==='researcher')&&!org){ errEl.textContent='Please enter your organisation or institution.'; errEl.style.display='block'; return; }
-  if(!message){ errEl.textContent='Please enter a message.'; errEl.style.display='block'; return; }
-  if(name.length>200||email.length>300||org.length>300||message.length>5000){ errEl.textContent='One of the fields is too long (name 200, organisation 300, message 5000 characters).'; errEl.style.display='block'; return; }
+  // Validate. The message is read out (role="alert"), the field is marked as wrong and gets the
+  // keyboard, so people using a screen reader know what to fix and where.
+  ['contactName','contactEmail','contactOrg','contactMessage'].forEach(id=>document.getElementById(id)?.removeAttribute('aria-invalid'));
+  const fail=(msg,id)=>{ errEl.textContent=msg; errEl.style.display='block';
+    const f=id&&document.getElementById(id); if(f){ f.setAttribute('aria-invalid','true'); f.setAttribute('aria-describedby','contactError'); f.focus(); }
+    else document.querySelector('input[name="contactType"]')?.focus(); };
+  if(!type){ fail('Please select a type of enquiry.'); return; }
+  if(!name){ fail('Please enter your name.','contactName'); return; }
+  if(!/^[^\s@?&,;<>"']+@[^\s@?&,;<>"']+\.[^\s@?&,;<>"']+$/.test(email)){ fail('Please enter a valid email address.','contactEmail'); return; }
+  if((type==='teacher'||type==='researcher')&&!org){ fail('Please enter your organisation or institution.','contactOrg'); return; }
+  if(!message){ fail('Please enter a message.','contactMessage'); return; }
+  if(name.length>200||email.length>300||org.length>300||message.length>5000){ fail('One of the fields is too long (name 200, organisation 300, message 5000 characters).', name.length>200?'contactName':email.length>300?'contactEmail':org.length>300?'contactOrg':'contactMessage'); return; }
 
   submitBtn.disabled=true;
   submitBtn.innerHTML='<i class="ti ti-loader"></i> Sending…';
