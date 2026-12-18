@@ -4398,6 +4398,9 @@ document.addEventListener('keydown',e=>{
   if(inMenu || el.classList.contains('topic-card') || el.classList.contains('book-card')) setTimeout(focusPageContent, 60);
   else if(isWord) setTimeout(()=>{ const t=document.getElementById('entryTitle'); if(t) t.focus(); }, 60);
 });
+// Text boxes show their focus ring only for people moving with the Tab key, not on a click or tap.
+document.addEventListener('keydown',e=>{ if(e.key==='Tab') document.documentElement.classList.add('kb-nav'); },true);
+document.addEventListener('pointerdown',()=>document.documentElement.classList.remove('kb-nav'),true);
 // Menu dropdowns (Resources ▾, About us ▾) open on mouse hover; for the keyboard they open
 // while Tab is on the menu entry or inside its list, and Escape closes them.
 document.addEventListener('focusin',e=>{
