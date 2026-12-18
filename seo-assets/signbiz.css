@@ -54,6 +54,8 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 @media (max-width:640px){.header-gallaudet-lockup{display:none;}}
 .site-footer{background:var(--gallaudet-navy);color:rgba(255,255,255,0.85);padding:32px 20px 28px;margin-top:40px;}
 .site-footer-inner{max-width:640px;margin:0 auto;text-align:center;}
+.site-footer-line a{display:inline-block;padding:5px 2px;}
+.site-footer :focus-visible{outline-color:#fff;}
 .site-footer-gallaudet-logo{height:110px;width:auto;display:none;margin:0 auto 16px;}
 .site-footer-gallaudet-logo[src]:not([src=""]){display:block;}
 .site-footer-gallaudet-fallback{display:inline-block;font-size:11px;color:rgba(255,255,255,0.65);border:1px dashed rgba(255,255,255,0.35);border-radius:var(--r-sm);padding:4px 10px;margin-bottom:12px;}
@@ -267,7 +269,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 .video-box #ytGifTarget{width:100%;height:100%;}
 .gif-tap-catcher{position:absolute;inset:0;z-index:1;cursor:pointer;}
 .gif-controls{position:absolute;bottom:0;left:0;right:0;z-index:2;display:flex;align-items:center;gap:6px;padding:8px 10px;background:linear-gradient(to top, rgba(0,0,0,0.7), transparent);opacity:0;pointer-events:none;transition:opacity 0.15s ease;}
-.video-box:hover .gif-controls,.video-box.controls-visible .gif-controls{opacity:1;pointer-events:auto;}
+.video-box:hover .gif-controls,.video-box.controls-visible .gif-controls,.video-box:focus-within .gif-controls{opacity:1;pointer-events:auto;}
 .gif-ctrl-btn{flex-shrink:0;width:30px;height:30px;border-radius:50%;border:none;background:rgba(255,255,255,0.18);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;}
 .gif-ctrl-btn:hover{background:rgba(255,255,255,0.32);}
 .gif-speed-group{display:flex;gap:4px;flex:1;justify-content:center;flex-wrap:wrap;}
@@ -944,6 +946,42 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
   .res-ed-two{grid-template-columns:1fr;}
 }
 
+/* ══ ACCESSIBILITY ══ */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.skip-link{position:fixed;left:12px;top:-60px;z-index:10000;background:#fff;color:#0d2d5a;font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,0.25);text-decoration:none;}
+.skip-link:focus{top:12px;outline:3px solid #f5b400;}
+/* A clear ring for keyboard users only (mouse clicks show none). */
+[data-kb]:focus-visible,.book-card:focus-visible,a:focus-visible,button:focus-visible,
+input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid #1a5fb4;outline-offset:2px;}
+header [data-kb]:focus-visible,header a:focus-visible,header button:focus-visible,header input:focus-visible,
+.hs-strip :focus-visible,.gif-player :focus-visible{outline-color:#fff;}
+.header-search:focus-within{box-shadow:0 0 0 2px #fff;}
+#entryTitle:focus,.page h1:focus,.page h2:focus,.page:focus{outline:none;}
+#entryTitle:focus-visible{outline:2px dashed #1a5fb4;outline-offset:4px;}
+.nav-dropdown-wrap.kb-open .nav-dropdown-menu{display:block;}
+input[type=search]::-webkit-search-cancel-button{display:none;}
+/* People who ask their device for less motion get no animations or smooth scrolling. */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-duration:0.01ms!important;scroll-behavior:auto!important;}
+}
+/* Phones: buttons big enough to tap (at least 24×24 px). */
+@media (max-width:768px){
+  .lang-btn{min-height:28px;}
+  .lang-info-btn{width:28px;height:28px;}
+  .gif-speed-btn{min-height:28px;}
+  .star{display:inline-block;min-width:28px;min-height:28px;text-align:center;}
+  .mobile-back-btn{min-height:32px;}
+}
+/* 400% zoom (a 320 px wide screen): nothing may run off the side. */
+@media (max-width:360px){
+  .header-right{margin-right:0;margin-left:2px;}
+  .lang-btn{padding:4px 6px;}
+  .lang-info-btn{width:24px;height:28px;margin-left:0;}
+  /* Header buttons keep only their icon (the word is still read out by screen readers). */
+  .hdr-btn{padding:7px 8px;font-size:0;gap:0;}
+  .hdr-btn i{font-size:16px;}
+}
+
 /* ── SEO word pages (same look as the dictionary) ── */
 body{background:var(--bg3);}
 .header a{text-decoration:none;}
@@ -951,9 +989,11 @@ a.nav-item,a.nav-item:visited{color:rgba(255,255,255,0.75);text-decoration:none;
 a.nav-item:hover{color:#fff;}
 a.hdr-btn{text-decoration:none;}
 .seo-main{max-width:760px;margin:0 auto;padding:18px 16px 0;}
-.seo-crumbs{font-size:12px;color:var(--text3);margin:0 0 10px;}
-.seo-crumbs a{color:var(--text2);text-decoration:none;}
-.seo-crumbs a:hover{color:var(--accent);text-decoration:underline;}
+.seo-crumbs{font-size:12px;color:var(--text2);margin:0 0 10px;}
+.seo-crumbs a{color:var(--text);text-decoration:underline;text-underline-offset:2px;display:inline-block;padding:4px 0;}
+.seo-crumbs a:hover{color:var(--accent);}
+.seo-main:focus{outline:none;}
+.seo-az .entry-tags a.pill{display:inline-flex;align-items:center;min-height:24px;}
 .seo-main .detail-card{max-width:none;}
 .seo-intro{font-size:13px;color:var(--text2);margin:0 0 14px;line-height:1.6;}
 .seo-meaning[hidden]{display:none;}
