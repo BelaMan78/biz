@@ -86,7 +86,6 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 .header-logo i{font-size:22px;color:rgba(255,255,255,0.9);}
 .header-logo .signbiz-logo-icon{height:38px;width:auto;flex-shrink:0;}
 .header-logo-text{font-size:15px;font-weight:500;color:white;line-height:1.2;}
-.header-logo-sub{font-size:10px;color:rgba(255,255,255,0.8);letter-spacing:0.05em;text-transform:uppercase;}
 .header-gallaudet-lockup{display:flex;align-items:center;gap:6px;margin-right:14px;flex-shrink:0;order:20;}
 .header-gallaudet-logo{height:28px;width:auto;display:none;}
 .header-gallaudet-logo[src]:not([src=""]){display:block;}
@@ -622,7 +621,6 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
   .header-logo i{font-size:19px;}
   .header-logo .signbiz-logo-icon{height:32px;width:auto;}
   .header-logo-text{font-size:13px;}
-  .header-logo-sub{font-size:8px;}
   .header-nav{
     display:none;
   }
@@ -817,7 +815,6 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 @media (max-height: 500px) and (orientation: landscape){
   .header-logo{padding:8px 0;gap:6px;}
   .signbiz-logo-icon{height:30px;}
-  .header-logo-sub{display:none;} /* reclaim vertical space — not worth an extra line of subtitle when height is this tight */
   .header-gallaudet-lockup{display:none;}
   .nav-item{font-size:12px;}
   .main-layout{min-height:0;} /* let content size naturally instead of forcing height:100vh-141px against a header that's now shorter than that number assumes */
@@ -1017,6 +1014,35 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
   .star{display:inline-block;min-width:28px;min-height:28px;text-align:center;}
   .mobile-back-btn{min-height:32px;}
 }
+/* Tablets and zoomed-in desktops: when the full header does not fit, js/app.js steps it down
+   one stage at a time: search box → 🔍 with a small pop-up search box, then no Gallaudet logo
+   (it is also in the footer), then tighter spacing, then icon-only buttons. The phone-style
+   ☰ menu is only a last resort (e.g. admins' extra buttons on a narrow screen). */
+@media (min-width:769px){
+  html:not(.hdr-search-pop) .mobile-search-btn{display:none !important;}
+  html.hdr-search-pop .header-search,html.hdr-search-pop .header-search.hs-visible{display:none;}
+  html.hdr-search-pop .header-search.hs-visible.pop-open{display:flex;position:absolute;top:calc(100% + 6px);right:24px;margin:0;width:min(340px,calc(100vw - 32px));padding:2px 12px;background:#fff;border:1px solid var(--border2);box-shadow:0 10px 28px rgba(0,0,0,0.30);z-index:300;}
+  html.hdr-search-pop .header-search.pop-open input{width:auto;flex:1;min-width:0;padding:10px 0;color:var(--text);}
+  /* white box, so it is obvious where to type */
+  html.hdr-search-pop .header-search.pop-open input::placeholder{color:var(--text3);}
+  html.hdr-search-pop .header-search.pop-open i{color:var(--text3);}
+  html.kb-nav.hdr-search-pop .header-search.pop-open:focus-within{box-shadow:0 0 0 3px #1a5fb4,0 10px 28px rgba(0,0,0,0.30);}
+  html.kb-nav.hdr-search-pop .header-search.pop-open input:focus-visible{outline:none;}
+  html.hdr-no-galla .header-gallaudet-lockup{display:none;}
+  html.hdr-snug .header-logo{margin-right:16px;}
+  html.hdr-snug .nav-item{padding:0 10px;}
+  html.hdr-compact .header{gap:8px;}
+  html.hdr-compact .mobile-menu-btn{display:flex;}
+  html.hdr-compact .header-logo{margin-right:auto;}
+  html.hdr-compact .header-nav{display:none;}
+  html.hdr-compact .header-nav.mobile-open{display:flex;flex-direction:column;align-items:stretch;position:fixed;top:0;left:0;bottom:0;width:78vw;max-width:300px;background:var(--accent);z-index:401;flex:none;padding-top:56px;overflow-y:auto;box-shadow:4px 0 24px rgba(0,0,0,0.25);}
+  html.hdr-compact .header-nav.mobile-open .nav-item{padding:13px 20px;border-bottom:0.5px solid rgba(255,255,255,0.12);justify-content:flex-start;}
+  html.hdr-compact .header-nav.mobile-open .nav-item.active{border-bottom-color:rgba(255,255,255,0.12);background:rgba(255,255,255,0.1);}
+  html.hdr-compact .mobile-nav-overlay.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:400;}
+}
+/* Still too wide: header buttons keep only their icon; the word is still read out by screen readers. */
+html.hdr-tight .hdr-btn{padding:7px 8px;font-size:0;gap:0;}
+html.hdr-tight .hdr-btn i{font-size:16px;}
 /* 400% zoom (a 320 px wide screen): nothing may run off the side. */
 @media (max-width:360px){
   .header-right{margin-right:0;margin-left:2px;}
@@ -1064,7 +1090,7 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
 
 <header class="header" id="mainHeader" style="display:none;">
   <button class="mobile-menu-btn" id="mobileMenuBtn" onclick="toggleMobileMenu()" aria-label="Menu" aria-expanded="false" aria-controls="headerNav"><i class="ti ti-menu-2"></i></button>
-  <div class="header-logo"><img class="signbiz-logo-icon" alt="SignBiz logo" src="images/signbiz-logo-badge.svg"/><div><div class="header-logo-text">SignBiz</div><div class="header-logo-sub">Business Sign Language</div></div></div>
+  <div class="header-logo"><img class="signbiz-logo-icon" alt="SignBiz logo" src="images/signbiz-logo-badge.svg"/><div><div class="header-logo-text">SignBiz</div></div></div>
   <!-- ══ Gallaudet co-branding: placeholder lockup. Replace src="" below
        with the official Gallaudet logo file once you have it — do NOT
        alter its colors/proportions, and submit the final header to
@@ -1072,10 +1098,10 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
   <div class="header-gallaudet-lockup" title="Gallaudet University">
     <img class="header-gallaudet-logo" alt="Gallaudet University logo" src="images/gallaudet-logo.png" />
   </div>
-  <div class="mobile-nav-overlay" id="mobileNavOverlay" onclick="closeMobileMenu()"></div>
+  <div class="mobile-nav-overlay" id="mobileNavOverlay" aria-hidden="true" onclick="closeMobileMenu()"></div>
   <nav class="header-nav" id="headerNav"></nav>
   <div class="header-search"><i class="ti ti-search"></i><input type="search" id="globalSearch" aria-label="Search signs" placeholder="Search signs..." oninput="onSearchInput(this.value)" onkeydown="onSearchKeydown(event)" autocomplete="off"/><div class="search-autocomplete" id="searchAutocomplete"></div></div>
-  <button class="mobile-search-btn" id="mobileSearchBtn" onclick="toggleMobileSearch()" aria-label="Search"><i class="ti ti-search"></i></button>
+  <button class="mobile-search-btn" id="mobileSearchBtn" onclick="toggleMobileSearch()" aria-label="Search" aria-expanded="false"><i class="ti ti-search"></i></button>
   <div class="lang-toggle">
     <button class="lang-btn active" onclick="setLang('en')">EN</button>
     <button class="lang-btn" onclick="setLang('es')">ES</button>
@@ -1216,15 +1242,15 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
       <button class="btn" onclick="showPage('dict')"><i class="ti ti-arrow-left"></i> Back</button>
     </div>
   </div>
-  <div class="admin-tabs">
-    <div class="admin-tab active" id="atSigns" onclick="switchAdminTab('signs')">Signs</div>
-    <div class="admin-tab" id="atOptions" onclick="switchAdminTab('options')">Categories &amp; Tags</div>
-    <div class="admin-tab" id="atHandshapes" onclick="switchAdminTab('handshapes')">Handshape Images</div>
-    <div class="admin-tab" id="atFeedback" onclick="switchAdminTab('feedback')">Feedback <span id="feedbackCountBadge" class="fb-badge" style="display:none;background:var(--vexample-light);color:var(--vexample);margin-left:4px;">0</span></div>
-    <div class="admin-tab" id="atReview" style="display:none;" onclick="switchAdminTab('review')">Pending Review <span id="reviewCountBadge" class="fb-badge" style="display:none;background:var(--vexample-light);color:var(--vexample);margin-left:4px;">0</span></div>
-    <div class="admin-tab" id="atContacts" onclick="switchAdminTab('contacts')">Contacts <span id="contactsCountBadge" class="fb-badge" style="display:none;background:var(--vexample-light);color:var(--vexample);margin-left:4px;">0</span></div>
-    <div class="admin-tab" id="atElan" onclick="switchAdminTab('elan')">ELAN Data</div>
-    <div class="admin-tab" id="atRelated" onclick="switchAdminTab('related')">Related Signs <span id="relatedCountBadge" class="fb-badge" style="display:none;background:var(--vexample-light);color:var(--vexample);margin-left:4px;">0</span></div>
+  <div class="admin-tabs" role="tablist" aria-label="Manage dictionary sections">
+    <div class="admin-tab active" id="atSigns" role="tab" tabindex="0" data-kb aria-selected="true" onclick="switchAdminTab('signs')">Signs</div>
+    <div class="admin-tab" id="atOptions" role="tab" tabindex="0" data-kb aria-selected="false" onclick="switchAdminTab('options')">Categories &amp; Tags</div>
+    <div class="admin-tab" id="atHandshapes" role="tab" tabindex="0" data-kb aria-selected="false" onclick="switchAdminTab('handshapes')">Handshape Images</div>
+    <div class="admin-tab" id="atFeedback" role="tab" tabindex="0" data-kb aria-selected="false" onclick="switchAdminTab('feedback')">Feedback <span id="feedbackCountBadge" class="fb-badge" style="display:none;background:var(--vexample-light);color:var(--vexample);margin-left:4px;">0</span></div>
+    <div class="admin-tab" id="atReview" role="tab" tabindex="0" data-kb aria-selected="false" style="display:none;" onclick="switchAdminTab('review')">Pending Review <span id="reviewCountBadge" class="fb-badge" style="display:none;background:var(--vexample-light);color:var(--vexample);margin-left:4px;">0</span></div>
+    <div class="admin-tab" id="atContacts" role="tab" tabindex="0" data-kb aria-selected="false" onclick="switchAdminTab('contacts')">Contacts <span id="contactsCountBadge" class="fb-badge" style="display:none;background:var(--vexample-light);color:var(--vexample);margin-left:4px;">0</span></div>
+    <div class="admin-tab" id="atElan" role="tab" tabindex="0" data-kb aria-selected="false" onclick="switchAdminTab('elan')">ELAN Data</div>
+    <div class="admin-tab" id="atRelated" role="tab" tabindex="0" data-kb aria-selected="false" onclick="switchAdminTab('related')">Related Signs <span id="relatedCountBadge" class="fb-badge" style="display:none;background:var(--vexample-light);color:var(--vexample);margin-left:4px;">0</span></div>
   </div>
 
   <div class="admin-tab-panel active" id="apSigns">
@@ -1431,7 +1457,7 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
       <p style="font-size:13px;color:var(--text2);margin-bottom:8px;">One lesson per line, in the order students should see them:<br><code>Lesson title | Student Activity Packet link | Google Slides link</code><br>Either link can be left empty. You can also paste straight from a spreadsheet (tab-separated). Lines starting with <code>#</code> are ignored. Up to 30 lessons.</p>
       <textarea id="lessonsText" aria-label="Lesson list, one per line" rows="9" style="width:100%;font-family:ui-monospace,Menlo,monospace;font-size:12px;" oninput="renderLessonsPreview()" placeholder="Lesson 1: Taxes and Your Pay Stub | https://docs.google.com/document/d/... | https://docs.google.com/presentation/d/..."></textarea>
       <div id="lessonsSummary" style="margin-top:10px;font-weight:600;"></div>
-      <div style="overflow-x:auto;"><table class="lesson-preview" id="lessonsPreview"></table></div>
+      <div style="overflow-x:auto;"><table class="lesson-preview" id="lessonsPreview" role="presentation"></table></div>
       <label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:14px;"><input type="checkbox" id="lessonsConfirm" onchange="renderLessonsPreview()" style="margin-top:3px;"/> <span>I opened each link with “Test ↗” and confirmed it goes to the right lesson and the right file type.</span></label>
     </div>
     <div class="modal-footer"><button class="btn" onclick="closeLessonsEditor()">Cancel</button><button class="btn btn-primary" id="lessonsSaveBtn" onclick="saveLessonsEditor()" disabled><i class="ti ti-check"></i> Save lessons</button></div>
