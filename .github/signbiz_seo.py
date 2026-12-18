@@ -375,7 +375,7 @@ def header_html(look, active=""):
     return (f'<a class="skip-link" href="#main">Skip to main content</a>'
             f'<header class="header" style="display:flex;">'
             f'<a class="header-logo" href="/"><img class="signbiz-logo-icon" alt="SignBiz logo" src="{asset_img(look, "logo", "signbiz-logo")}"/>'
-            f'<div><div class="header-logo-text">SignBiz</div><div class="header-logo-sub">Business Sign Language</div></div></a>'
+            f'<div><div class="header-logo-text">SignBiz</div></div></a>'
             f'<div class="header-gallaudet-lockup" title="Gallaudet University"><img class="header-gallaudet-logo" alt="Gallaudet University logo" src="{asset_img(look, "gal", "gallaudet-logo")}"/></div>'
             f'<nav class="header-nav" aria-label="Main menu">{items}</nav>'
             f'<div class="header-right"><a class="hdr-btn" href="/?page=dictionary"><i class="ti ti-search"></i> Search signs</a></div>'
