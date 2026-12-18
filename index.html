@@ -1126,8 +1126,8 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
         <p id="topicsHeroBody">Choose a subject to see the business signs that belong to it, or jump straight to the full dictionary.</p>
       </div>
       <div class="topics-hero-form" id="topicsHeroForm" style="display:none;">
-        <div class="form-field"><label>Title</label><input type="text" id="topicsHeroTitleInput"/></div>
-        <div class="form-field"><label>Description</label><textarea id="topicsHeroBodyInput"></textarea></div>
+        <div class="form-field"><label for="topicsHeroTitleInput">Title</label><input type="text" id="topicsHeroTitleInput"/></div>
+        <div class="form-field"><label for="topicsHeroBodyInput">Description</label><textarea id="topicsHeroBodyInput"></textarea></div>
         <div class="form-footer"><button class="btn" onclick="cancelTopicsHeroEdit()">Cancel</button><button class="btn btn-primary" onclick="saveTopicsHeroContent()">Save</button></div>
       </div>
     </div>
@@ -1149,9 +1149,9 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
         <p id="catOptHeroCredit" class="hero-credit"></p>
       </div>
       <div class="topics-hero-form" id="catOptHeroForm" style="display:none;">
-        <div class="form-field"><label>Title</label><input type="text" id="catOptHeroTitleInput"/></div>
-        <div class="form-field"><label>Description</label><textarea id="catOptHeroBodyInput" rows="5"></textarea></div>
-        <div class="form-field"><label>Authorship / credit (shown under the description)</label><textarea id="catOptHeroCreditInput" rows="2"></textarea></div>
+        <div class="form-field"><label for="catOptHeroTitleInput">Title</label><input type="text" id="catOptHeroTitleInput"/></div>
+        <div class="form-field"><label for="catOptHeroBodyInput">Description</label><textarea id="catOptHeroBodyInput" rows="5"></textarea></div>
+        <div class="form-field"><label for="catOptHeroCreditInput">Authorship / credit (shown under the description)</label><textarea id="catOptHeroCreditInput" rows="2"></textarea></div>
         <div class="form-footer"><button class="btn" onclick="cancelCatOptHeroEdit()">Cancel</button><button class="btn btn-primary" onclick="saveCatOptHeroContent()">Save</button></div>
       </div>
     </div>
@@ -1192,7 +1192,7 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
       </div>
       <div class="dict-context-bar" id="dictContextBar" style="display:none;">
         <button class="dict-context-back" id="dictContextBackBtn" onclick="dictContextBack()"><i class="ti ti-arrow-left"></i> <span id="dictContextBackLabel">Back</span></button>
-        <h2 class="dict-context-title" id="dictContextTitle"></h2>
+        <div class="dict-context-title" id="dictContextTitle"></div>
         <div id="dictContextActions" style="margin-left:auto;display:none;gap:8px;flex-wrap:wrap;">
           <button class="btn" id="dictLessonToggle" style="display:none;" aria-expanded="false" aria-controls="dictLessonPanel" onclick="toggleLessonPanel()"><i class="ti ti-books"></i> <span id="dictLessonToggleLabel">Lesson Materials</span> <i class="ti ti-chevron-down" id="dictLessonChevron"></i></button>
           <a class="btn" id="dictContextPptLink" href="#" target="_blank" rel="noopener noreferrer" style="display:none;text-decoration:none;"><i class="ti ti-download"></i> Download PPT</a>
@@ -1230,7 +1230,7 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
   <div class="admin-tab-panel active" id="apSigns">
     <div class="admin-table-search">
       <i class="ti ti-search"></i>
-      <input type="text" id="adminSearchInput" placeholder="Search signs..." oninput="onAdminSearchInput()"/>
+      <input type="text" id="adminSearchInput" aria-label="Search signs" placeholder="Search signs..." oninput="onAdminSearchInput()"/>
     </div>
     <div class="admin-table-wrap">
       <table class="admin-table">
@@ -1244,11 +1244,11 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
   <div class="admin-tab-panel" id="apOptions">
     <div class="options-wrap" style="grid-template-columns:1fr;margin-bottom:0;padding-bottom:0;">
       <div class="cf-new-row">
-        <div class="form-field"><label>New category name</label><input type="text" id="newFieldName" placeholder="e.g. Region, Industry..."/></div>
-        <div class="form-field" style="max-width:180px;"><label>Type</label>
+        <div class="form-field"><label for="newFieldName">New category name</label><input type="text" id="newFieldName" placeholder="e.g. Region, Industry..."/></div>
+        <div class="form-field" style="max-width:180px;"><label for="newFieldType">Type</label>
           <select id="newFieldType"><option value="multiselect">Multi-select</option><option value="singleselect">Single-select</option><option value="paragraph">Paragraph (text)</option></select>
         </div>
-        <div class="form-field" style="flex:2;"><label>Starting options (comma-separated)</label><input type="text" id="newFieldOptions" placeholder="e.g. North, South, East, West (not needed for Paragraph)"/></div>
+        <div class="form-field" style="flex:2;"><label for="newFieldOptions">Starting options (comma-separated)</label><input type="text" id="newFieldOptions" placeholder="e.g. North, South, East, West (not needed for Paragraph)"/></div>
         <div class="form-field" style="max-width:160px;padding-top:20px;"><label class="cf-landing-toggle" style="font-size:12px;"><input type="checkbox" id="newFieldResearcher"/> Researcher only</label></div>
         <div style="padding-bottom:0;"><button class="btn btn-primary" onclick="addNewCategoryBlock()" style="margin-top:20px;"><i class="ti ti-plus"></i> New category</button></div>
       </div>
@@ -1261,7 +1261,7 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
     <div class="hs-manage-wrap">
       <p style="font-size:12px;color:var(--text2);margin-bottom:12px;">Upload images for each handshape. Double-click any letter in the strip to upload directly.</p>
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:16px;">
-        <input type="text" id="newHsInput" placeholder="New handshape (e.g. A, ILY...)" maxlength="6" style="font-size:13px;padding:7px 10px;border-radius:var(--r-md);border:0.5px solid var(--border2);background:var(--bg);color:var(--text);outline:none;width:240px;" onkeydown="if(event.key==='Enter')addHandshape()"/>
+        <input type="text" id="newHsInput" aria-label="New handshape" placeholder="New handshape (e.g. A, ILY...)" maxlength="6" style="font-size:13px;padding:7px 10px;border-radius:var(--r-md);border:0.5px solid var(--border2);background:var(--bg);color:var(--text);outline:none;width:240px;" onkeydown="if(event.key==='Enter')addHandshape()"/>
         <button class="btn btn-primary" onclick="addHandshape()"><i class="ti ti-plus"></i> Add handshape</button>
       </div>
       <div id="hsImgSizeNote" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--text2);background:var(--bg2);border-radius:var(--r-md);padding:8px 12px;margin-bottom:14px;"></div>
@@ -1272,8 +1272,8 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
   <div class="admin-tab-panel" id="apFeedback">
     <div class="fb-admin-wrap">
       <div class="fb-admin-filters">
-        <select id="fbFilterType" onchange="renderFeedbackAdmin()"><option value="">All types</option><option>Bug</option><option>Suggestion</option><option>Other</option></select>
-        <select id="fbFilterStars" onchange="renderFeedbackAdmin()"><option value="">All ratings</option><option value="5">5 ★</option><option value="4">4 ★</option><option value="3">3 ★</option><option value="2">2 ★</option><option value="1">1 ★</option></select>
+        <select id="fbFilterType" aria-label="Filter by type" onchange="renderFeedbackAdmin()"><option value="">All types</option><option>Bug</option><option>Suggestion</option><option>Other</option></select>
+        <select id="fbFilterStars" aria-label="Filter by rating" onchange="renderFeedbackAdmin()"><option value="">All ratings</option><option value="5">5 ★</option><option value="4">4 ★</option><option value="3">3 ★</option><option value="2">2 ★</option><option value="1">1 ★</option></select>
         <button class="btn" onclick="renderFeedbackAdmin()"><i class="ti ti-refresh"></i> Refresh</button>
       </div>
       <div id="fbAdminList"><p style="color:var(--text3);font-size:13px;">Loading feedback...</p></div>
@@ -1303,7 +1303,7 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
         Upload an ELAN export file (the raw "Group" .txt file straight from your annotation tool — same format every time). It will be read in your browser and saved directly into the database. New words are added; if a word already has data, the new tokens are added alongside the existing ones (nothing is overwritten or lost).
       </p>
       <div style="border:1.5px dashed var(--border);border-radius:var(--r-md);padding:24px;text-align:center;background:var(--bg2);">
-        <input type="file" id="elanFileInput" accept=".txt" style="display:none;" onchange="handleElanFileSelected()"/>
+        <input type="file" id="elanFileInput" aria-label="ELAN transcript file" accept=".txt" style="display:none;" onchange="handleElanFileSelected()"/>
         <button class="btn btn-primary" onclick="document.getElementById('elanFileInput').click()"><i class="ti ti-upload"></i> Choose file...</button>
         <p id="elanFileName" style="font-size:12px;color:var(--text3);margin-top:10px;">No file selected</p>
       </div>
@@ -1326,8 +1326,8 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
         If both videos show the <strong>same sign</strong>, reject the pair here and add the other word to the “Also called” box in the sign editor instead. Click a thumbnail to watch the video.
       </p>
       <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:6px;background:var(--bg2);padding:12px;border-radius:var(--r-md);">
-        <div class="form-field" style="margin:0;flex:1;min-width:180px;"><label>Sign A</label><input type="text" id="relAddA" list="relSignList" placeholder="Start typing a sign…" autocomplete="off"/></div>
-        <div class="form-field" style="margin:0;flex:1;min-width:180px;"><label>Sign B</label><input type="text" id="relAddB" list="relSignList" placeholder="Start typing a sign…" autocomplete="off"/></div>
+        <div class="form-field" style="margin:0;flex:1;min-width:180px;"><label for="relAddA">Sign A</label><input type="text" id="relAddA" list="relSignList" placeholder="Start typing a sign…" autocomplete="off"/></div>
+        <div class="form-field" style="margin:0;flex:1;min-width:180px;"><label for="relAddB">Sign B</label><input type="text" id="relAddB" list="relSignList" placeholder="Start typing a sign…" autocomplete="off"/></div>
         <button class="btn btn-primary" onclick="proposeRelatedPair()"><i class="ti ti-plus"></i> Suggest pair</button>
         <datalist id="relSignList"></datalist>
       </div>
@@ -1394,10 +1394,10 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
 
 <div class="modal-overlay" id="resEditorModal">
   <div class="modal-box" style="width:min(760px,94vw);">
-    <div class="modal-title"><span>Edit Webinars</span><i class="ti ti-x modal-close-x" onclick="closeResourcesEditor()"></i></div>
-    <div class="form-field"><label>Page title</label><input type="text" id="resEdTitle" placeholder="Webinars"/></div>
-    <div class="form-field"><label>Intro text</label><textarea id="resEdBody" rows="2"></textarea></div>
-    <div class="form-field"><label>Section heading</label><input type="text" id="resEdSeries" placeholder="Webinar series"/></div>
+    <div class="modal-title"><span>Edit Webinars</span><i class="ti ti-x modal-close-x" role="button" tabindex="0" data-kb aria-label="Close" onclick="closeResourcesEditor()"></i></div>
+    <div class="form-field"><label for="resEdTitle">Page title</label><input type="text" id="resEdTitle" placeholder="Webinars"/></div>
+    <div class="form-field"><label for="resEdBody">Intro text</label><textarea id="resEdBody" rows="2"></textarea></div>
+    <div class="form-field"><label for="resEdSeries">Section heading</label><input type="text" id="resEdSeries" placeholder="Webinar series"/></div>
     <p style="font-size:12px;font-weight:600;color:var(--text);margin:18px 0 8px;">Webinars <span style="font-weight:400;color:var(--text3);">— shown in this order. Leave the YouTube link empty for a webinar that hasn't happened yet; it will show as "Upcoming".</span></p>
     <div id="resEdRows"></div>
     <button class="btn" onclick="addResourcesEditorRow()"><i class="ti ti-plus"></i> Add webinar</button>
@@ -1410,9 +1410,9 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
 
 <div class="modal-overlay" id="newsEditorModal">
   <div class="modal-box" style="width:min(760px,94vw);">
-    <div class="modal-title"><span>Edit News</span><i class="ti ti-x modal-close-x" onclick="closeNewsEditor()"></i></div>
-    <div class="form-field"><label>Page title</label><input type="text" id="newsEdTitle" placeholder="News"/></div>
-    <div class="form-field"><label>Intro text</label><textarea id="newsEdBody" rows="2"></textarea></div>
+    <div class="modal-title"><span>Edit News</span><i class="ti ti-x modal-close-x" role="button" tabindex="0" data-kb aria-label="Close" onclick="closeNewsEditor()"></i></div>
+    <div class="form-field"><label for="newsEdTitle">Page title</label><input type="text" id="newsEdTitle" placeholder="News"/></div>
+    <div class="form-field"><label for="newsEdBody">Intro text</label><textarea id="newsEdBody" rows="2"></textarea></div>
     <p style="font-size:12px;font-weight:600;color:var(--text);margin:18px 0 8px;">News items <span style="font-weight:400;color:var(--text3);">— paste a link and the title, picture and summary are filled in automatically. You can change any of them.</span></p>
     <button class="btn" style="margin-bottom:12px;" onclick="addNewsEditorRow()"><i class="ti ti-plus"></i> Add news link</button>
     <div id="newsEdRows"></div>
@@ -1426,10 +1426,10 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
 <!-- Add About Tab modal -->
 <div class="modal-overlay" id="lessonsModal">
   <div class="modal-box" style="max-width:980px;width:94vw;max-height:92vh;max-height:92dvh;overflow:auto;">
-    <div class="modal-title"><span id="lessonsModalTitle">Lesson materials</span><button class="modal-close" onclick="closeLessonsEditor()"><i class="ti ti-x"></i></button></div>
+    <div class="modal-title"><span id="lessonsModalTitle">Lesson materials</span><button class="modal-close" type="button" aria-label="Close" onclick="closeLessonsEditor()"><i class="ti ti-x"></i></button></div>
     <div style="padding:16px 20px;">
       <p style="font-size:13px;color:var(--text2);margin-bottom:8px;">One lesson per line, in the order students should see them:<br><code>Lesson title | Student Activity Packet link | Google Slides link</code><br>Either link can be left empty. You can also paste straight from a spreadsheet (tab-separated). Lines starting with <code>#</code> are ignored. Up to 30 lessons.</p>
-      <textarea id="lessonsText" rows="9" style="width:100%;font-family:ui-monospace,Menlo,monospace;font-size:12px;" oninput="renderLessonsPreview()" placeholder="Lesson 1: Taxes and Your Pay Stub | https://docs.google.com/document/d/... | https://docs.google.com/presentation/d/..."></textarea>
+      <textarea id="lessonsText" aria-label="Lesson list, one per line" rows="9" style="width:100%;font-family:ui-monospace,Menlo,monospace;font-size:12px;" oninput="renderLessonsPreview()" placeholder="Lesson 1: Taxes and Your Pay Stub | https://docs.google.com/document/d/... | https://docs.google.com/presentation/d/..."></textarea>
       <div id="lessonsSummary" style="margin-top:10px;font-weight:600;"></div>
       <div style="overflow-x:auto;"><table class="lesson-preview" id="lessonsPreview"></table></div>
       <label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:14px;"><input type="checkbox" id="lessonsConfirm" onchange="renderLessonsPreview()" style="margin-top:3px;"/> <span>I opened each link with “Test ↗” and confirmed it goes to the right lesson and the right file type.</span></label>
@@ -1440,10 +1440,10 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
 
 <div class="modal-overlay" id="addAboutTabModal">
   <div class="modal-box" style="max-width:420px;">
-    <div class="modal-title"><span>New sub-page</span><button class="modal-close" onclick="closeAddAboutTabModal()"><i class="ti ti-x"></i></button></div>
+    <div class="modal-title"><span>New sub-page</span><button class="modal-close" type="button" aria-label="Close" onclick="closeAddAboutTabModal()"><i class="ti ti-x"></i></button></div>
     <div style="padding:20px;">
-      <div class="form-field"><label>Page label (shown on tab)</label><input type="text" id="newAboutTabLabel" placeholder="e.g. Team, FAQ..."/></div>
-      <div class="form-field"><label>Initial title</label><input type="text" id="newAboutTabTitle" placeholder="Same as label by default"/></div>
+      <div class="form-field"><label for="newAboutTabLabel">Page label (shown on tab)</label><input type="text" id="newAboutTabLabel" placeholder="e.g. Team, FAQ..."/></div>
+      <div class="form-field"><label for="newAboutTabTitle">Initial title</label><input type="text" id="newAboutTabTitle" placeholder="Same as label by default"/></div>
       <p style="font-size:12px;color:var(--text3);margin-bottom:4px;">The new page will be editable right away using the rich-text editor.</p>
     </div>
     <div class="modal-footer"><button class="btn" onclick="closeAddAboutTabModal()">Cancel</button><button class="btn btn-primary" onclick="confirmAddAboutTab()"><i class="ti ti-plus"></i> Create page</button></div>
@@ -1453,15 +1453,15 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
 <!-- Insert Image modal (rich text editor) -->
 <div class="modal-overlay" id="rteImageModal">
   <div class="modal-box" style="max-width:420px;">
-    <div class="modal-title"><span>Insert image</span><button class="modal-close" onclick="closeRteImageModal()"><i class="ti ti-x"></i></button></div>
+    <div class="modal-title"><span>Insert image</span><button class="modal-close" type="button" aria-label="Close" onclick="closeRteImageModal()"><i class="ti ti-x"></i></button></div>
     <div style="padding:20px;">
       <div class="form-field">
-        <label>Choose image file</label>
+        <label for="rteImageFileInput">Choose image file</label>
         <input type="file" id="rteImageFileInput" accept="image/*" onchange="onRteImageFileChosen()"/>
         <p style="font-size:12px;color:var(--text3);margin-top:4px;">Large photos are made smaller automatically, so pages stay fast.</p>
       </div>
       <div class="form-field">
-        <label>Image description <span style="font-weight:400;color:var(--text3);">(for screen readers)</span></label>
+        <label for="rteImageAltInput">Image description <span style="font-weight:400;color:var(--text3);">(for screen readers)</span></label>
         <input type="text" id="rteImageAltInput" maxlength="300" placeholder="e.g. The SignBiz research team at Gallaudet University"/>
       </div>
       <p id="rteImageError" style="display:none;font-size:12px;color:var(--danger);margin-top:4px;"></p>
@@ -1483,7 +1483,7 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
   <div class="modal-box" style="max-width:520px;">
     <div class="modal-title">
       <span id="contactDetailTitle">Message</span>
-      <span class="modal-close-x" onclick="closeContactDetailModal()"><i class="ti ti-x"></i></span>
+      <span class="modal-close-x" role="button" tabindex="0" data-kb aria-label="Close" onclick="closeContactDetailModal()"><i class="ti ti-x"></i></span>
     </div>
     <div id="contactDetailBody" style="font-size:13px;color:var(--text2);line-height:1.7;"></div>
     <div class="form-footer" style="margin-top:16px;">
@@ -1495,10 +1495,10 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
 
 <div class="modal-overlay" id="editModal">
   <div class="modal-box">
-    <div class="modal-title"><span id="modalTitle">Add new sign</span><span class="modal-close-x" onclick="closeEditModal()"><i class="ti ti-x"></i></span></div>
+    <div class="modal-title"><span id="modalTitle">Add new sign</span><span class="modal-close-x" role="button" tabindex="0" data-kb aria-label="Close" onclick="closeEditModal()"><i class="ti ti-x"></i></span></div>
     <div class="form-grid">
       <div class="form-field">
-        <label>English name *</label>
+        <label for="fEn">English name *</label>
         <input type="text" id="fEn" placeholder="e.g. Meeting" oninput="checkSignDataMatch()"/>
         <div id="fEnSignDataNotice" style="display:none;margin-top:6px;font-size:12px;background:var(--accent-light);color:var(--accent);border-radius:var(--r-sm);padding:8px 10px;">
           <div style="display:flex;align-items:center;gap:6px;justify-content:space-between;">
@@ -1508,15 +1508,15 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
           <div id="fEnSignDataChoices" style="display:none;margin-top:8px;flex-direction:column;gap:6px;"></div>
         </div>
       </div>
-      <div class="form-field"><label>Spanish (Español)</label><input type="text" id="fEs" placeholder="e.g. Reunión"/></div>
+      <div class="form-field"><label for="fEs">Spanish (Español)</label><input type="text" id="fEs" placeholder="e.g. Reunión"/></div>
     </div>
     <div class="form-field">
-      <label>Also called (other English names for this same sign)</label>
+      <label for="fAliases">Also called (other English names for this same sign)</label>
       <input type="text" id="fAliases" placeholder="e.g. high-yield bond, spending plan — separate with commas"/>
       <p class="yt-hint" style="margin-top:4px;">Searchable and shown under the title. Use this only when it's the <strong>same sign</strong>. If it's a different sign with a related meaning, link them in the <strong>Related Signs</strong> tab instead.</p>
     </div>
     <div class="form-field">
-      <label>Meaning (for words with a number, e.g. ACCIDENT 2)</label>
+      <label for="fMeaning">Meaning (for words with a number, e.g. ACCIDENT 2)</label>
       <input type="text" id="fMeaning" maxlength="120" placeholder="e.g. Insurance &amp; Risk Management"/>
       <p class="yt-hint" style="margin-top:4px;">Shown on the meaning buttons when ACCIDENT, ACCIDENT 2, ACCIDENT 3… are grouped together in the Dictionary and Topics. Leave empty if this word has only one sign. Not used in Financial Literacy Lessons.</p>
     </div>
@@ -1532,7 +1532,7 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
       <p class="yt-hint" style="margin-bottom:6px;">youtube.com/watch?v=<strong>THIS_PART</strong> — add more than one option if a word has more than one accepted way to sign it, and give each one a name (e.g. "Two-handed") so it's easy to tell apart. The name is what visitors see on the button for switching between videos.</p>
       <p class="yt-hint" style="margin-bottom:10px;"><strong>Text:</strong> type the description, definition or example in the box under each video. Visitors see the text that belongs to the video they're watching.</p>
       <div class="form-field" style="margin-bottom:12px;">
-        <label style="color:var(--vhow);">● How to Sign</label>
+        <label for="fDesc" style="color:var(--vhow);">● How to Sign</label>
         <textarea id="fDesc" hidden></textarea>
         <p class="vid-merge-note" id="fVidHowMergeNote"></p>
         <p class="vid-split-note" id="fVidHowSplitNote"></p>
@@ -1540,14 +1540,14 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
         <button type="button" class="inline-add-btn vid-opt-add" onclick="addVidOption('fVidHowList')"><i class="ti ti-plus"></i> Add option</button>
       </div>
       <div class="form-field" style="margin-bottom:12px;">
-        <label style="color:var(--vconcept);">● Explanation</label>
+        <label for="fDescConcept" style="color:var(--vconcept);">● Explanation</label>
         <textarea id="fDescConcept" hidden></textarea>
         <p class="vid-split-note" id="fVidConceptSplitNote"></p>
         <div class="vid-opt-list" id="fVidConceptList"></div>
         <button type="button" class="inline-add-btn vid-opt-add" onclick="addVidOption('fVidConceptList')"><i class="ti ti-plus"></i> Add option</button>
       </div>
       <div class="form-field" style="margin-bottom:0;">
-        <label style="color:var(--vexample);">● Example</label>
+        <label for="fDescExample" style="color:var(--vexample);">● Example</label>
         <textarea id="fDescExample" hidden></textarea>
         <p class="vid-split-note" id="fVidExampleSplitNote"></p>
         <div class="vid-opt-list" id="fVidExampleList"></div>
@@ -1569,7 +1569,7 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
      when that word (or that exact video) is already in the dictionary. -->
 <div class="modal-overlay" id="dupSignModal" style="z-index:320;">
   <div class="modal-box dup-box">
-    <div class="modal-title"><span><i class="ti ti-alert-circle" style="color:var(--accent);margin-right:6px;"></i>This word is already in the dictionary</span><span class="modal-close-x" onclick="dupSignChoose(false)"><i class="ti ti-x"></i></span></div>
+    <div class="modal-title"><span><i class="ti ti-alert-circle" style="color:var(--accent);margin-right:6px;"></i>This word is already in the dictionary</span><span class="modal-close-x" role="button" tabindex="0" data-kb aria-label="Close" onclick="dupSignChoose(false)"><i class="ti ti-x"></i></span></div>
     <p class="dup-intro" id="dupSignIntro"></p>
     <div class="dup-pick" id="dupSignPick"></div>
     <div class="dup-cols">
@@ -1589,7 +1589,7 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
 
 <div class="modal-overlay" id="deleteModal">
   <div class="modal-box" style="max-width:380px;">
-    <div class="modal-title"><span>Delete sign</span><span class="modal-close-x" onclick="closeDeleteModal()"><i class="ti ti-x"></i></span></div>
+    <div class="modal-title"><span>Delete sign</span><span class="modal-close-x" role="button" tabindex="0" data-kb aria-label="Close" onclick="closeDeleteModal()"><i class="ti ti-x"></i></span></div>
     <p style="font-size:13px;color:var(--text2);margin-bottom:6px;">Are you sure you want to delete:</p>
     <p style="font-size:15px;font-weight:500;" id="deleteSignName"></p>
     <p style="font-size:12px;color:var(--text3);margin-top:4px;" id="deleteModalNote">This cannot be undone.</p>
@@ -1598,7 +1598,7 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
 </div>
 
 <div class="modal-overlay" id="fsModal">
-  <iframe class="modal-video" id="fsIframe" allow="autoplay; fullscreen" allowfullscreen></iframe>
+  <iframe class="modal-video" id="fsIframe" title="Sign video" allow="autoplay; fullscreen" allowfullscreen></iframe>
   <button class="modal-close-btn" onclick="closeFsModal()"><i class="ti ti-x"></i> Close</button>
 </div>
 
@@ -1606,7 +1606,7 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
   <div class="vd-box">
     <div class="vd-header">
       <div class="vd-title"><i class="ti ti-microscope"></i> Sign Data <span class="vd-word-badge" id="vdWordBadge"></span></div>
-      <button class="vd-close" onclick="closeVdModal()"><i class="ti ti-x"></i></button>
+      <button class="vd-close" type="button" aria-label="Close" onclick="closeVdModal()"><i class="ti ti-x"></i></button>
     </div>
     <div class="vd-stats" id="vdStats"></div>
     <div class="vd-body" id="vdBody"></div>

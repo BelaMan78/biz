@@ -2589,7 +2589,8 @@ function renderDictContextBar(){
   if(!DICT_CONTEXT){ bar.style.display='none'; return; }
   bar.style.display='flex';
   document.getElementById('dictContextBackLabel').textContent=DICT_CONTEXT.backLabel;
-  document.getElementById('dictContextTitle').textContent=DICT_CONTEXT.title;
+  const dctT=document.getElementById('dictContextTitle'); dctT.textContent=DICT_CONTEXT.title;
+  if(DICT_CONTEXT.title){ dctT.setAttribute('role','heading'); dctT.setAttribute('aria-level','2'); } else { dctT.removeAttribute('role'); dctT.removeAttribute('aria-level'); }
 
   // Lesson materials for category options (e.g. MSSD Students → "Chapter 9").
   // Stored as customFieldOptions/{id}.lessons = [{title, packetUrl, slidesUrl}].
@@ -4421,7 +4422,7 @@ document.addEventListener('keydown',e=>{
 window.focusPageContent=function(){
   const pg=document.querySelector('.page.active'); if(!pg) return false;
   const vis=e=>e && e.offsetParent!==null;
-  const t=[...pg.querySelectorAll('h1,[role=heading][aria-level="1"],h2')].find(vis) || pg;
+  const t=[...pg.querySelectorAll('h1,[role=heading][aria-level="1"],h2,[role=heading][aria-level="2"]')].find(vis) || pg;
   if(!t.hasAttribute('tabindex')) t.setAttribute('tabindex','-1');
   t.focus({preventScroll:false});
   if(document.activeElement!==t){ pg.setAttribute('tabindex','-1'); pg.focus(); }
