@@ -1182,10 +1182,10 @@ function renderContactSubPanelHtml(){
         `<p style="font-size:12px;font-weight:600;color:#7c3aed;display:flex;align-items:center;gap:5px;margin-bottom:6px;"><i class="ti ti-microscope"></i> Researcher access request</p>`,
         `<p style="font-size:12px;color:#6d28d9;line-height:1.6;">Please include your institution, research topic, and intended use of the data in your message.</p>`,
       `</div>`,
-      `<div class="form-field"><label>Your name *</label><input type="text" id="contactName" placeholder="First and last name"/></div>`,
-      `<div class="form-field" id="contactOrgField" style="display:none;"><label>Organisation / Institution *</label><input type="text" id="contactOrg" placeholder="School, university, or organisation name"/></div>`,
-      `<div class="form-field"><label>Email address *</label><input type="email" id="contactEmail" placeholder="your@email.com"/></div>`,
-      `<div class="form-field"><label>Message *</label><textarea id="contactMessage" style="min-height:140px;" placeholder="Tell us what is on your mind..."></textarea></div>`,
+      `<div class="form-field"><label for="contactName">Your name *</label><input type="text" id="contactName" autocomplete="name" placeholder="First and last name"/></div>`,
+      `<div class="form-field" id="contactOrgField" style="display:none;"><label for="contactOrg">Organisation / Institution *</label><input type="text" id="contactOrg" placeholder="School, university, or organisation name"/></div>`,
+      `<div class="form-field"><label for="contactEmail">Email address *</label><input type="email" id="contactEmail" autocomplete="email" placeholder="your@email.com"/></div>`,
+      `<div class="form-field"><label for="contactMessage">Message *</label><textarea id="contactMessage" style="min-height:140px;" placeholder="Tell us what is on your mind..."></textarea></div>`,
       `<div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;" aria-hidden="true"><label for="contactHoneypot">Leave this field blank</label><input type="text" id="contactHoneypot" name="contactHoneypot" tabindex="-1" autocomplete="off"/></div>`,
       `<div id="contactError" style="display:none;font-size:12px;color:var(--danger);margin-bottom:10px;padding:8px 12px;background:var(--danger-light);border-radius:var(--r-sm);"></div>`,
       `<div id="contactSuccess" style="display:none;font-size:13px;color:var(--success);padding:14px;background:var(--success-light);border-radius:var(--r-md);margin-bottom:10px;line-height:1.6;"></div>`,
@@ -1598,12 +1598,15 @@ window.toggleMobileMenu=function(){
   const opening=!nav.classList.contains('mobile-open');
   nav.classList.toggle('mobile-open',opening);
   if(overlay) overlay.classList.toggle('show',opening);
+  document.querySelector('.mobile-menu-btn')?.setAttribute('aria-expanded',String(opening));
+  if(opening) setTimeout(()=>nav?.querySelector('[tabindex="0"]')?.focus(),0); // keyboard users land in the menu
 };
 window.closeMobileMenu=function(){
   const nav=document.getElementById('headerNav');
   const overlay=document.getElementById('mobileNavOverlay');
   if(nav) nav.classList.remove('mobile-open');
   if(overlay) overlay.classList.remove('show');
+  document.querySelector('.mobile-menu-btn')?.setAttribute('aria-expanded','false');
 };
 window.toggleMobileSearch=function(){
   const bar=document.getElementById('mobileSearchBar');
@@ -1803,7 +1806,21 @@ window.showPage=function(p,extra){
     showResSub(extra==='news'?'news':'webinars');
   }
   else if(p==='contact'){ document.getElementById('pageContact').classList.add('active'); document.querySelectorAll('.nav-item[data-page="contact"]').forEach(el=>el.classList.add('active')); renderContactView(); }
+  updateDocTitle(p,extra);
+  document.querySelectorAll('#headerNav .nav-item[data-kb]').forEach(el=>{ if(el.classList.contains('active')) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current'); });
 };
+// Browser-tab title (also the first thing a screen reader says on a new page).
+function updateDocTitle(p,extra){
+  let t='';
+  if(p==='dict'){ const w=activeWord&&WORDS.find(x=>x.id===activeWord); t=w?`${w.en} — ASL sign`:'Dictionary'; }
+  else if(p==='catopt') t='Topics';
+  else if(p==='aboutus'){ const d=allAboutDefs().find(x=>x.key===(extra||'mission')); t=d?.label||'About us'; }
+  else if(p==='resources') t=extra==='news'?'News':'Webinars';
+  else if(p==='contact') t='Contact us';
+  else if(p==='login') t='Sign in';
+  else if(p==='admin') t='Admin';
+  setDocTitle(t);
+}
 
 
 // The site itself isn't fully bilingual (only each sign's own EN/ES fields
@@ -1870,6 +1887,7 @@ document.addEventListener('click', e=>{
 /* ══ HANDSHAPE STRIP ══ */
 function buildHsGrid(){
   const grid=document.getElementById('hsGrid'); grid.innerHTML='';
+  grid.setAttribute('role','group'); grid.setAttribute('aria-label','Browse by handshape');
   const contextWords=visibleWords().filter(w=>wordMatchesFilters(w,{skipAZ:true}));
   const handSet=new Set(contextWords.flatMap(w=>Array.isArray(w.hand)?w.hand:(w.hand?[w.hand]:[])));
   HANDSHAPES.forEach(h=>{
@@ -1882,7 +1900,10 @@ function buildHsGrid(){
     if(!clickable) cell.title=`No signs for "${l}" in this view`;
     if(h.image){ const img=document.createElement('img'); img.src=h.image; img.alt=l; cell.appendChild(img); }
     else { const sp=document.createElement('span'); sp.className='hs-letter'; sp.textContent=l; cell.appendChild(sp); }
-    const badge=document.createElement('span'); badge.className='hs-badge'; badge.textContent=l; cell.appendChild(badge);
+    const badge=document.createElement('span'); badge.className='hs-badge'; badge.textContent=l; badge.setAttribute('aria-hidden','true'); cell.appendChild(badge);
+    cell.setAttribute('role','button'); // its name is the letter (picture alt text or the letter itself)
+    cell.setAttribute('aria-pressed',String(activeAZ===l));
+    if(clickable){ cell.tabIndex=0; cell.setAttribute('data-kb',''); } else cell.setAttribute('aria-disabled','true');
     cell.onclick=()=>{ if(!clickable) return; setAZ(activeAZ===l?null:l); };
     cell.addEventListener('dblclick',()=>{
       if(!currentUser) return; // admin image-upload shortcut stays available regardless of clickable, so admins can still manage handshape images for letters with no current signs
@@ -1949,7 +1970,7 @@ function buildFilterPanel(){
   const wrap=document.getElementById('filterFieldsWrap'); wrap.innerHTML='';
   function makeSelect(id,label,values){
     const d=document.createElement('div'); d.className='adv-field';
-    d.innerHTML=`<label>${esc(label)}</label><select id="${id}" onchange="doFilter()"><option value="">All</option></select>`;
+    d.innerHTML=`<label for="${id}">${esc(label)}</label><select id="${id}" onchange="doFilter()"><option value="">All</option></select>`;
     const sel=d.querySelector('select');
     values.forEach(v=>{ const o=document.createElement('option'); o.value=v; o.textContent=v; sel.appendChild(o); });
     return d;
@@ -1963,7 +1984,7 @@ function buildFilterPanel(){
   const hands=[...new Set(visibleWords().flatMap(w=>Array.isArray(w.hand)?w.hand:(w.hand?[w.hand]:[])))].sort();
   wrap.appendChild(makeSelect('fHand','Handshape',hands));
   const vd=document.createElement('div'); vd.className='adv-field';
-  vd.innerHTML=`<label>Videos</label><select id="fVid" onchange="doFilter()"><option value="">All</option><option value="how">Has How-to</option><option value="concept">Has Explanation</option><option value="example">Has Example</option></select>`;
+  vd.innerHTML=`<label for="fVid">Videos</label><select id="fVid" onchange="doFilter()"><option value="">All</option><option value="how">Has How-to</option><option value="concept">Has Explanation</option><option value="example">Has Example</option></select>`;
   wrap.appendChild(vd);
 }
 
@@ -1972,7 +1993,8 @@ function buildFilterTags(){
   SPECIAL_TAGS.forEach(t=>{
     const s=document.createElement('span');
     s.className='adv-tag'+(activeSpecial.includes(t.value)?' on':''); s.textContent=t.value;
-    s.onclick=()=>{ if(activeSpecial.includes(t.value)) activeSpecial=activeSpecial.filter(x=>x!==t.value); else activeSpecial.push(t.value); s.classList.toggle('on'); doFilter(); };
+    s.setAttribute('role','button'); s.tabIndex=0; s.setAttribute('data-kb',''); s.setAttribute('aria-pressed',String(activeSpecial.includes(t.value)));
+    s.onclick=()=>{ if(activeSpecial.includes(t.value)) activeSpecial=activeSpecial.filter(x=>x!==t.value); else activeSpecial.push(t.value); s.classList.toggle('on'); s.setAttribute('aria-pressed',String(activeSpecial.includes(t.value))); doFilter(); };
     el.appendChild(s);
   });
 }
@@ -2025,7 +2047,7 @@ window.renderTopicsLanding=function(){
   const mgBtn=document.getElementById('topicsManageBtn');
   if(mgBtn) mgBtn.innerHTML=topicsManageMode?'<i class="ti ti-check"></i> Done':'<i class="ti ti-adjustments-horizontal"></i> Manage cards';
 
-  const allCard=`<div class="topic-card all-signs" onclick="${topicsManageMode?'':"goToTopic(null)"}">
+  const allCard=`<div class="topic-card all-signs" onclick="${topicsManageMode?'':"goToTopic(null)"}"${topicsManageMode?'':' role="button" tabindex="0" data-kb'}>
       <div class="topic-card-icon"><i class="ti ti-list"></i></div>
       <div class="topic-card-name">All signs</div>
       <div class="topic-card-count">${visibleWords().length.toLocaleString('en-US')} sign${visibleWords().length===1?'':'s'}</div>
@@ -2054,7 +2076,7 @@ window.renderTopicsLanding=function(){
         </div>
       </div>`;
     }
-    return `<div class="topic-card${count===0?' topic-card-empty':''}" onclick="${item.kind==='topic'?`goToTopic(${jsStr(item.value)})`:`goToCategoryOptions(${jsStr(item.id)})`}">
+    return `<div class="topic-card${count===0?' topic-card-empty':''}" onclick="${item.kind==='topic'?`goToTopic(${jsStr(item.value)})`:`goToCategoryOptions(${jsStr(item.id)})`}" role="button" tabindex="0" data-kb>
       <div class="topic-card-icon" style="background:${cc[0]};color:${cc[1]}"><i class="ti ${iconFor(item.value)}"></i></div>
       <div class="topic-card-name">${esc(item.value)}</div>
       <div class="topic-card-count">${count.toLocaleString('en-US')} sign${count===1?'':'s'}</div>
@@ -2221,7 +2243,7 @@ function renderBooksGrid(cf,books,allOptions,grid){
         <button class="topic-card-mg-btn" onclick="event.stopPropagation();openBookEditor(${fid},${jsStr(b.id)})"><i class="ti ti-pencil"></i> Edit</button>
         <button class="topic-card-mg-btn danger" onclick="event.stopPropagation();deleteBook(${fid},${jsStr(b.id)})"><i class="ti ti-trash"></i> Delete</button>
       </div>` : '';
-    cards.push(`<div class="book-card" role="button" tabindex="0" onclick="openCatOptBook(${fid},${jsStr(b.id)})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+    cards.push(`<div class="book-card" role="button" tabindex="0" onclick="openCatOptBook(${fid},${jsStr(b.id)})"  data-kb>
       <div class="book-cover">${coverHtml}</div>
       <div class="book-title">${esc(b.title)}</div>
       <div class="book-count">${n} chapter${n===1?'':'s'}</div>${actions}
@@ -2230,7 +2252,7 @@ function renderBooksGrid(cf,books,allOptions,grid){
   const un=allOptions.filter(o=>!books.some(b=>b.id===o.bookId));
   const nun=mg ? un.length : un.filter(visCh).length;
   if(nun>0){
-    cards.push(`<div class="book-card" role="button" tabindex="0" onclick="openCatOptBook(${fid},${jsStr(BOOK_NONE)})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+    cards.push(`<div class="book-card" role="button" tabindex="0" onclick="openCatOptBook(${fid},${jsStr(BOOK_NONE)})"  data-kb>
       <div class="book-cover"><div class="book-ph"><i class="ti ti-folder" style="font-size:34px;display:block;margin-bottom:8px;"></i>${mg?'Chapters not in a book yet':'Other chapters'}</div></div>
       <div class="book-title">${mg?'Unassigned':'Other chapters'}</div>
       <div class="book-count">${nun} chapter${nun===1?'':'s'}</div>
@@ -2451,7 +2473,7 @@ window.renderCategoryOptionsPage=function(fieldId){
         </div>
       </div>`;
     }
-    return `<div class="topic-card" onclick="goToCategoryOption(${jsStr(fieldId)},${jsStr(opt.value)})">
+    return `<div class="topic-card" onclick="goToCategoryOption(${jsStr(fieldId)},${jsStr(opt.value)})" role="button" tabindex="0" data-kb>
       <div class="topic-card-icon" style="background:${cc[0]};color:${cc[1]}"><i class="ti ${iconFor(opt.value)}"></i></div>
       <div class="topic-card-name">${esc(chapterCardLabel(opt,books))}</div>
       <div class="topic-card-count">${opt.count.toLocaleString('en-US')} sign${opt.count===1?'':'s'}</div>
@@ -3135,6 +3157,12 @@ function navRenderList(){
   return list;
 }
 
+// Menu entries are <div>s: make them reachable with Tab and usable with Enter (see the keydown
+// handler below); the current page is announced as "current page" by screen readers.
+function navKb(el, current){
+  el.setAttribute('role','link'); el.tabIndex=0; el.setAttribute('data-kb','');
+  if(current) el.setAttribute('aria-current','page');
+}
 window.renderHeaderNav=function(){
   const nav=document.getElementById('headerNav'); if(!nav) return;
   const mgBtn=document.getElementById('navManageBtn');
@@ -3157,6 +3185,7 @@ window.renderHeaderNav=function(){
       navEl.className='nav-item'+(isItemActive?' active':'');
       navEl.dataset.page='resources';
       navEl.textContent='Resources ▾';
+      navKb(navEl, isItemActive);
       navEl.onclick=()=>showPage('resources','webinars');
       wrap.appendChild(navEl);
       const menu=document.createElement('div');
@@ -3166,6 +3195,7 @@ window.renderHeaderNav=function(){
         const it=document.createElement('div');
         it.className='nav-dropdown-item'+(isItemActive&&curRes===sp.key?' active':'');
         it.textContent=sp.label;
+        navKb(it, isItemActive&&curRes===sp.key);
         it.onclick=(e)=>{ e.stopPropagation(); showPage('resources',sp.key); };
         menu.appendChild(it);
       });
@@ -3181,6 +3211,7 @@ window.renderHeaderNav=function(){
       navEl.className='nav-item'+(isItemActive?' active':'');
       navEl.dataset.page='aboutus';
       navEl.textContent='About us ▾';
+      navKb(navEl, isItemActive);
       navEl.onclick=()=>showPage('aboutus','mission');
       wrap.appendChild(navEl);
       const menu=document.createElement('div');
@@ -3196,6 +3227,7 @@ window.renderHeaderNav=function(){
         const it=document.createElement('div');
         it.className='nav-dropdown-item'+(activeSubPage===si.key?' active':'');
         it.textContent=si.label;
+        navKb(it, activeSubPage===si.key);
         it.onclick=(e)=>{ e.stopPropagation(); showPage('aboutus',si.key); };
         menu.appendChild(it);
       });
@@ -3224,6 +3256,7 @@ window.renderHeaderNav=function(){
       });
     } else {
       el.textContent=item.label;
+      navKb(el, isItemActive);
       el.onclick = item.type==='custom' ? ()=>goToCategoryOptions(item.fieldId) : item.contactSub ? ()=>showPage('aboutus','contact_sub') : ()=>showPage(item.page);
     }
     nav.appendChild(el);
@@ -3534,6 +3567,7 @@ window.doFilter=function(){
   rc.innerHTML=`<span>${label}</span>`+countInfoHtml({es, grouped, ctx, narrowed, shown, list,
     nWords:shown.length, nSigns:list.length, totalWords:new Set(words.map(meaningKey)).size, totalSigns:words.length});
   filteredWordList=shown;
+  if(document.getElementById('pageDict')?.classList.contains('active')) srSay(label);
   wordListPage=1; // any new search/filter always starts back at page 1
   renderWordListPage();
   buildHsGrid(); // keep the AZ letter grid in sync with whatever's currently filtered (e.g. inside a Topic), not the whole dictionary
@@ -3564,8 +3598,8 @@ function renderWordListPage(){
     const sub=(cats[0]||'')+(nMeanings>1?` · ${nMeanings} ${currentLang==='es'?'significados':'meanings'}`:'');
     const hands=Array.isArray(w.hand)?w.hand:(w.hand?[w.hand]:[]);
     const isActive=activeWord===w.id || (grouped && nMeanings>1 && meaningGroup(w).some(x=>x.id===activeWord));
-    return `<div class="word-row${isActive?' active':''}" onclick="selectWord(${jsStr(w.id)})">
-      <span class="word-en">${esc(primary)}</span>
+    return `<div class="word-row${isActive?' active':''}" onclick="selectWord(${jsStr(w.id)})" role="button" tabindex="0" data-kb${isActive?' aria-current="true"':''}>
+      <span class="word-en"${showEs?' lang="es"':''}>${esc(primary)}</span>
       <span class="word-sub">${esc(sub)}</span>
       <span class="pill" style="background:${cc[0]};color:${cc[1]}">${esc(hands[0]||'')}</span>
     </div>`;
@@ -3630,6 +3664,7 @@ function clearDetailPanel(){
   destroyGifPlayer();
   const rp=document.getElementById('rightPanel');
   if(rp) rp.innerHTML=`<div class="empty-state"><i class="ti ti-hand-finger"></i><p>Select a sign from the list<br>to view its videos and description.</p></div>`;
+  if(document.getElementById('pageDict')?.classList.contains('active')) setDocTitle('Dictionary');
 }
 
 /* ══ DETAIL VIEW ══ */
@@ -3673,7 +3708,15 @@ window.backToWordList=function(){
   renderWordListPage();
 };
 
+// The detail is redrawn when its feedback arrives; keep the keyboard / screen-reader place
+// on the word title, and name the browser tab after the word.
 function renderDetail(w){
+  const ae=document.activeElement, keepFocus=ae && ae.id==='entryTitle';
+  renderDetailInner(w);
+  if(keepFocus) document.getElementById('entryTitle')?.focus({preventScroll:true});
+  if(document.getElementById('pageDict')?.classList.contains('active')) setDocTitle(`${w.en} — ASL sign`);
+}
+function renderDetailInner(w){
   // Previous/Next Word navigation is based on position within the current
   // filtered+sorted list (filteredWordList) — i.e. whatever Topic, search,
   // or other filters are currently active — so it stays within the same
@@ -3724,7 +3767,7 @@ function renderDetail(w){
   if(!visibleTypes.includes(activeVideoType)) activeVideoType='how';
   const tabs=visibleTypes.map(type=>{
     const m=VID_META[type]; const isActive=type===activeVideoType;
-    return `<div class="vid-tab${isActive?' active':''}" data-type="${type}" onclick="switchVideoTab(${jsStr(w.id)},${jsStr(type)})"><i class="ti ${m.icon}"></i><span>${m.label}</span></div>`;
+    return `<div class="vid-tab${isActive?' active':''}" data-type="${type}" onclick="switchVideoTab(${jsStr(w.id)},${jsStr(type)})" role="tab" tabindex="0" data-kb aria-selected="${isActive?'true':'false'}"><i class="ti ${m.icon}" aria-hidden="true"></i><span>${m.label}</span></div>`;
   }).join('');
 
   // Some words have more than one accepted way to sign the same concept.
@@ -3735,7 +3778,7 @@ function renderDetail(w){
   if(curVidIdx>=curVidList.length) curVidIdx=0;
   activeVideoIndices[activeVideoType]=curVidIdx;
   const vidOptionsHtml=curVidList.length>1
-    ? `<div class="vid-options">${curVidList.map((o,i)=>`<div class="vid-opt-btn${i===curVidIdx?' active':''}" onclick="switchVideoOption(${jsStr(w.id)},${i})" title="${o.label?esc(o.label):''}">${esc(o.label||('Option '+(i+1)))}</div>`).join('')}</div>`
+    ? `<div class="vid-options">${curVidList.map((o,i)=>`<div class="vid-opt-btn${i===curVidIdx?' active':''}" onclick="switchVideoOption(${jsStr(w.id)},${i})" role="button" tabindex="0" data-kb aria-pressed="${i===curVidIdx?'true':'false'}" title="${o.label?esc(o.label):''}">${esc(o.label||('Option '+(i+1)))}</div>`).join('')}</div>`
     : '';
 
   const ytId=safeYtId(curVidList[curVidIdx] && curVidList[curVidIdx].id);
@@ -3745,10 +3788,10 @@ function renderDetail(w){
       <div class="gif-controls">
         <button class="gif-ctrl-btn" id="gifPlayBtn" onclick="toggleGifPlay()" title="Play/Pause"><i class="ti ti-player-pause-filled"></i></button>
         <div class="gif-speed-group" id="gifSpeedGroup">
-          <button class="gif-speed-btn" onclick="setGifSpeed(0.25,this)">0.25x</button>
-          <button class="gif-speed-btn" onclick="setGifSpeed(0.5,this)">0.5x</button>
-          <button class="gif-speed-btn active" onclick="setGifSpeed(1,this)">1x</button>
-          <button class="gif-speed-btn" onclick="setGifSpeed(1.5,this)">1.5x</button>
+          <button class="gif-speed-btn" aria-pressed="false" onclick="setGifSpeed(0.25,this)">0.25x</button>
+          <button class="gif-speed-btn" aria-pressed="false" onclick="setGifSpeed(0.5,this)">0.5x</button>
+          <button class="gif-speed-btn active" aria-pressed="true" onclick="setGifSpeed(1,this)">1x</button>
+          <button class="gif-speed-btn" aria-pressed="false" onclick="setGifSpeed(1.5,this)">1.5x</button>
         </div>
         <button class="gif-ctrl-btn" onclick="openFsModal(${jsStr(ytId)})" title="Fullscreen"><i class="ti ti-maximize"></i></button>
       </div>`
@@ -3794,8 +3837,8 @@ function renderDetail(w){
       <div class="entry-header-row">
         <div class="entry-title-block">
           ${currentLang==='es'&&titleEs
-            ? `<p class="entry-en solo">${esc(titleEs)} <span class="entry-en-secondary">| ${esc(titleEn)}</span></p>`
-            : `<p class="entry-en">${esc(titleEn)}</p>${titleEs?`<p class="entry-es">${esc(titleEs)}</p>`:''}`
+            ? `<p class="entry-en solo" id="entryTitle" role="heading" aria-level="2" tabindex="-1"><span lang="es">${esc(titleEs)}</span> <span class="entry-en-secondary">| ${esc(titleEn)}</span></p>`
+            : `<p class="entry-en" id="entryTitle" role="heading" aria-level="2" tabindex="-1">${esc(titleEn)}</p>${titleEs?`<p class="entry-es" lang="es">${esc(titleEs)}</p>`:''}`
           }
           ${aliasHtml}
         </div>
@@ -3806,7 +3849,7 @@ function renderDetail(w){
       </div>
       ${meaningHtml}
       <div class="entry-tags">${pillsHtml}${handPills}${specialPills}</div>
-      <div class="vid-tabs">${tabs}</div>
+      <div class="vid-tabs" role="tablist" aria-label="Video type">${tabs}</div>
       ${vidOptionsHtml}
       <div class="video-box">${videoHtml}</div>
       ${descHtml}
@@ -3877,9 +3920,9 @@ function renderFeedbackSection(w){
          </label>
        </div>
        <div class="star-row" id="starRow_${w.id}">
-         ${[1,2,3,4,5].map(n=>`<span class="star" onclick="setFbRating(${n},${jsStr(w.id)})" onmouseover="hoverStars(${n},${jsStr(w.id)})" onmouseout="resetStarHover(${jsStr(w.id)})">★</span>`).join('')}
+         ${[1,2,3,4,5].map(n=>`<span class="star" onclick="setFbRating(${n},${jsStr(w.id)})" role="button" tabindex="0" data-kb aria-label="${n} star${n===1?'':'s'}" onmouseover="hoverStars(${n},${jsStr(w.id)})" onmouseout="resetStarHover(${jsStr(w.id)})">★</span>`).join('')}
        </div>
-       <div class="fb-type-row">${['Bug','Suggestion','Other'].map(t=>`<span class="fb-type" onclick="setFbType(${jsStr(t)},${jsStr(w.id)})">${t}</span>`).join('')}</div>
+       <div class="fb-type-row">${['Bug','Suggestion','Other'].map(t=>`<span class="fb-type" onclick="setFbType(${jsStr(t)},${jsStr(w.id)})" role="button" tabindex="0" data-kb>${t}</span>`).join('')}</div>
        <textarea class="fb-textarea" id="fbText_${w.id}" maxlength="2000" placeholder="Your feedback (optional)..."></textarea>
        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
          <button class="fb-submit" onclick="submitFeedback(${jsStr(w.id)})">Send feedback</button>
@@ -3897,7 +3940,7 @@ function renderFeedbackSection(w){
        : `<div class="fb-guest-login">
          <p>Rate this sign with stars right away, or sign in with Google to leave a written comment.</p>
          <div class="star-row" id="starRow_${w.id}" style="justify-content:center;">
-           ${[1,2,3,4,5].map(n=>`<span class="star" onclick="quickRate(${n},${jsStr(w.id)})" onmouseover="hoverStars(${n},${jsStr(w.id)})" onmouseout="resetStarHover(${jsStr(w.id)})">★</span>`).join('')}
+           ${[1,2,3,4,5].map(n=>`<span class="star" onclick="quickRate(${n},${jsStr(w.id)})" role="button" tabindex="0" data-kb aria-label="Rate ${n} out of 5" onmouseover="hoverStars(${n},${jsStr(w.id)})" onmouseout="resetStarHover(${jsStr(w.id)})">★</span>`).join('')}
          </div>
          <button class="google-btn" style="margin-top:8px;" onclick="loginGoogleForComment(${jsStr(w.id)})">
            <svg viewBox="0 0 24 24" width="16" height="16"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
@@ -4009,8 +4052,8 @@ window.toggleGifPlay=function(){
 
 window.setGifSpeed=function(rate,btnEl){
   if(ytGifPlayer) ytGifPlayer.setPlaybackRate(rate);
-  btnEl.closest('#gifSpeedGroup')?.querySelectorAll('.gif-speed-btn').forEach(b=>b.classList.remove('active'));
-  btnEl.classList.add('active');
+  btnEl.closest('#gifSpeedGroup')?.querySelectorAll('.gif-speed-btn').forEach(b=>{ b.classList.remove('active'); b.setAttribute('aria-pressed','false'); });
+  btnEl.classList.add('active'); btnEl.setAttribute('aria-pressed','true');
 };
 
 window.switchVideoTab=function(wId,type){ const w=WORDS.find(x=>x.id===wId); if(!w) return; activeVideoType=type; activeVideoIndices[type]=0; renderDetail(w); };
@@ -4174,7 +4217,10 @@ function rerenderActiveLandingSurface(){
 let toastTimer;
 window.showToast=function(msg, ms=2600){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),ms); };
 
-document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ closeFsModal(); closeEditModal(); closeDeleteModal(); hideEsNotice(); } });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){
+  // The phone menu closes too; the keyboard goes back to the ☰ button that opened it.
+  if(document.getElementById('headerNav')?.classList.contains('mobile-open')){ closeMobileMenu(); document.querySelector('.mobile-menu-btn')?.focus(); }
+  closeFsModal(); closeEditModal(); closeDeleteModal(); hideEsNotice(); } });
 
 /* ══ CONTACT PAGE ══ */
 let CONTACT_CONTENT={
@@ -4321,6 +4367,67 @@ window.submitContactForm=async function(){
   }
 };
 
+
+/* ══ KEYBOARD & SCREEN READERS ══
+   Cards, word rows, menu entries, video tabs and stars are not <button>s. They carry a role,
+   tabindex="0" and data-kb, and Enter or Space "clicks" them, like a real button. */
+document.addEventListener('keydown',e=>{
+  if((e.key!=='Enter' && e.key!==' ') || e.altKey || e.ctrlKey || e.metaKey) return;
+  const el=e.target;
+  if(!(el instanceof Element) || !el.hasAttribute('data-kb') || el.isContentEditable) return;
+  e.preventDefault();
+  const inMenu=!!el.closest('#headerNav'), isWord=el.classList.contains('word-row');
+  const key={cls:el.classList[0], label:el.getAttribute('aria-label'), text:el.textContent.trim()};
+  el.click();
+  // Many lists are redrawn on click (handshapes, video tabs, stars…): put the keyboard back on
+  // the same control in the new drawing instead of losing it to the top of the page.
+  if(!el.isConnected && !inMenu && !isWord && key.cls) setTimeout(()=>{
+    if(document.activeElement && document.activeElement!==document.body) return;
+    const m=[...document.querySelectorAll('.'+CSS.escape(key.cls)+'[data-kb]')].find(x=>x.getAttribute('aria-label')===key.label && x.textContent.trim()===key.text);
+    m?.focus();
+  }, 30);
+  // Like following a link: carry on reading the new page / the chosen word.
+  if(inMenu || el.classList.contains('topic-card') || el.classList.contains('book-card')) setTimeout(focusPageContent, 60);
+  else if(isWord) setTimeout(()=>{ const t=document.getElementById('entryTitle'); if(t) t.focus(); }, 60);
+});
+// Menu dropdowns (Resources ▾, About us ▾) open on mouse hover; for the keyboard they open
+// while Tab is on the menu entry or inside its list, and Escape closes them.
+document.addEventListener('focusin',e=>{
+  const w=e.target.closest?.('.nav-dropdown-wrap');
+  document.querySelectorAll('.nav-dropdown-wrap.kb-open').forEach(x=>{ if(x!==w) x.classList.remove('kb-open'); });
+  if(w && e.target.matches(':focus-visible')) w.classList.add('kb-open');
+});
+document.addEventListener('focusout',e=>{
+  const w=e.target.closest?.('.nav-dropdown-wrap');
+  if(w && !(e.relatedTarget && w.contains(e.relatedTarget))) setTimeout(()=>{ if(!w.contains(document.activeElement)) w.classList.remove('kb-open'); },0);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape') return;
+  const w=document.activeElement?.closest?.('.nav-dropdown-wrap.kb-open'); if(!w) return;
+  w.classList.remove('kb-open'); w.querySelector('.nav-item')?.focus();
+});
+// Move the keyboard / screen-reader position to the start of the page now on screen.
+window.focusPageContent=function(){
+  const pg=document.querySelector('.page.active'); if(!pg) return false;
+  const vis=e=>e && e.offsetParent!==null;
+  const t=[...pg.querySelectorAll('h1,[role=heading][aria-level="1"],h2')].find(vis) || pg;
+  if(!t.hasAttribute('tabindex')) t.setAttribute('tabindex','-1');
+  t.focus({preventScroll:false});
+  if(document.activeElement!==t){ pg.setAttribute('tabindex','-1'); pg.focus(); }
+  return false;
+};
+// Browser-tab / screen-reader title for the page on screen.
+function setDocTitle(part){
+  const base='SignBiz — Business Sign Language Dictionary';
+  document.title = part ? part+' | SignBiz' : base;
+}
+// Short spoken update (search results, …) for screen-reader users; shown to no one.
+let srSayTimer=null;
+function srSay(text){
+  const el=document.getElementById('srStatus'); if(!el) return;
+  clearTimeout(srSayTimer);
+  srSayTimer=setTimeout(()=>{ el.textContent=''; setTimeout(()=>{ el.textContent=text; },50); }, 700);
+}
 
 /* ══ INIT ══ */
 async function init(){
