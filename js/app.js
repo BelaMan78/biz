@@ -3786,14 +3786,14 @@ function renderDetailInner(w){
     ?`<div id="ytGifTarget"></div>
       <div class="gif-tap-catcher" onclick="toggleGifControlsVisible(event)"></div>
       <div class="gif-controls">
-        <button class="gif-ctrl-btn" id="gifPlayBtn" onclick="toggleGifPlay()" title="Play/Pause"><i class="ti ti-player-pause-filled"></i></button>
-        <div class="gif-speed-group" id="gifSpeedGroup">
+        <button class="gif-ctrl-btn" id="gifPlayBtn" onclick="toggleGifPlay()" title="Play/Pause" aria-label="Pause video"><i class="ti ti-player-pause-filled" aria-hidden="true"></i></button>
+        <div class="gif-speed-group" id="gifSpeedGroup" role="group" aria-label="Video speed">
           <button class="gif-speed-btn" aria-pressed="false" onclick="setGifSpeed(0.25,this)">0.25x</button>
           <button class="gif-speed-btn" aria-pressed="false" onclick="setGifSpeed(0.5,this)">0.5x</button>
           <button class="gif-speed-btn active" aria-pressed="true" onclick="setGifSpeed(1,this)">1x</button>
           <button class="gif-speed-btn" aria-pressed="false" onclick="setGifSpeed(1.5,this)">1.5x</button>
         </div>
-        <button class="gif-ctrl-btn" onclick="openFsModal(${jsStr(ytId)})" title="Fullscreen"><i class="ti ti-maximize"></i></button>
+        <button class="gif-ctrl-btn" onclick="openFsModal(${jsStr(ytId)})" title="Fullscreen" aria-label="Fullscreen video"><i class="ti ti-maximize" aria-hidden="true"></i></button>
       </div>`
     :`<div class="vid-ph"><i class="ti ti-video-off"></i><p>No video yet for <strong>${VID_META[activeVideoType].label}</strong></p></div>`;
 
@@ -4046,8 +4046,8 @@ window.toggleGifPlay=function(){
   if(!ytGifPlayer) return;
   const btn=document.getElementById('gifPlayBtn');
   const playing=ytGifPlayer.getPlayerState()===1; // 1 = YT.PlayerState.PLAYING
-  if(playing){ ytGifPlayer.pauseVideo(); if(btn) btn.innerHTML='<i class="ti ti-player-play-filled"></i>'; }
-  else { ytGifPlayer.playVideo(); if(btn) btn.innerHTML='<i class="ti ti-player-pause-filled"></i>'; }
+  if(playing){ ytGifPlayer.pauseVideo(); if(btn){ btn.innerHTML='<i class="ti ti-player-play-filled" aria-hidden="true"></i>'; btn.setAttribute('aria-label','Play video'); } }
+  else { ytGifPlayer.playVideo(); if(btn){ btn.innerHTML='<i class="ti ti-player-pause-filled" aria-hidden="true"></i>'; btn.setAttribute('aria-label','Pause video'); } }
 };
 
 window.setGifSpeed=function(rate,btnEl){
