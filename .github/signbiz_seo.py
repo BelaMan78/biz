@@ -131,9 +131,11 @@ a.nav-item,a.nav-item:visited{color:rgba(255,255,255,0.75);text-decoration:none;
 a.nav-item:hover{color:#fff;}
 a.hdr-btn{text-decoration:none;}
 .seo-main{max-width:760px;margin:0 auto;padding:18px 16px 0;}
-.seo-crumbs{font-size:12px;color:var(--text3);margin:0 0 10px;}
-.seo-crumbs a{color:var(--text2);text-decoration:none;}
-.seo-crumbs a:hover{color:var(--accent);text-decoration:underline;}
+.seo-crumbs{font-size:12px;color:var(--text2);margin:0 0 10px;}
+.seo-crumbs a{color:var(--text);text-decoration:underline;text-underline-offset:2px;display:inline-block;padding:4px 0;}
+.seo-crumbs a:hover{color:var(--accent);}
+.seo-main:focus{outline:none;}
+.seo-az .entry-tags a.pill{display:inline-flex;align-items:center;min-height:24px;}
 .seo-main .detail-card{max-width:none;}
 .seo-intro{font-size:13px;color:var(--text2);margin:0 0 14px;line-height:1.6;}
 .seo-meaning[hidden]{display:none;}
@@ -205,9 +207,9 @@ function find(q){if(!q||!data)return [];var toks=q.split(' '),r=[];
  r.sort(function(a,b){return a[0]-b[0]||a[1].n.length-b[1].n.length||(a[1].n<b[1].n?-1:a[1].n>b[1].n?1:0);});
  return r.map(function(x){return x[1];});}
 function go(href){if(href)location.href=href;}
-function close(){ac.classList.remove('show');inp.setAttribute('aria-expanded','false');sel=-1;}
+function close(){ac.classList.remove('show');inp.setAttribute('aria-expanded','false');inp.removeAttribute('aria-activedescendant');sel=-1;}
 function items(){return [].slice.call(ac.querySelectorAll('a'));}
-function mark(){items().forEach(function(a,i){a.classList.toggle('active',i===sel);if(i===sel)a.scrollIntoView({block:'nearest'});});}
+function mark(){items().forEach(function(a,i){a.classList.toggle('active',i===sel);a.setAttribute('aria-selected',i===sel?'true':'false');if(i===sel){a.scrollIntoView({block:'nearest'});if(!a.id)a.id='seoAcMore';inp.setAttribute('aria-activedescendant',a.id);}});}
 function filterAz(q){var set={},any=0;last.forEach(function(e){set[e.s]=1;});
  chips.forEach(function(c){var m=/^\/sign\/([^\/]+)\//.exec(c.getAttribute('href')||'');
   var ok=!q||(data?!!(m&&set[m[1]]):fold(c.textContent).indexOf(q)!==-1);c.hidden=!ok;if(ok)any++;});
@@ -222,7 +224,7 @@ function render(){var q=fold(inp.value);last=find(q);
   var sub=[e.es].concat(e.al.length?['Also: '+e.al.join(', ')]:[]).filter(Boolean).join(' · ');
   return '<a role="option" id="seoAc'+i+'" href="/sign/'+e.s+'/">'+h(e.n)+(sub?'<span>'+h(sub)+'</span>':'')+'</a>';}).join('');
  if(!top.length)html='<div class="seo-ac-none">'+(failed?'Search is not available right now.':data?'No signs found.':'Loading…')+'</div>';
- else if(last.length>8)html+='<a class="seo-ac-more" href="/signs/?q='+encodeURIComponent(inp.value)+'">See all '+last.length+' results</a>';
+ else if(last.length>8)html+='<a role="option" class="seo-ac-more" href="/signs/?q='+encodeURIComponent(inp.value)+'">See all '+last.length+' results</a>';
  ac.innerHTML=html;ac.classList.add('show');inp.setAttribute('aria-expanded','true');sel=-1;}
 function update(){render();if(!data&&!failed&&fold(inp.value))load().then(render);}
 inp.addEventListener('focus',function(){load().then(function(){if(fold(inp.value))render();});if(!az&&fold(inp.value))render();});
@@ -271,19 +273,23 @@ PAGE_JS = """<script>
 function q(s,r){return (r||document).querySelector(s);} function qa(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
 function facade(box,id){box.innerHTML='<a class="seo-yt" href="https://www.youtube.com/watch?v='+id+'" data-yt="'+id+'" aria-label="Play video"><img loading="lazy" src="https://i.ytimg.com/vi/'+id+'/hqdefault.jpg" alt=""><span class="seo-play"><i class="ti ti-player-play-filled"></i></span></a>';}
 function show(block,type,idx){var v=JSON.parse(block.getAttribute('data-vids')||'{}');var list=v[type]||[];if(!list.length)return;idx=Math.min(idx||0,list.length-1);
- qa('.vid-tab',block).forEach(function(t){t.classList.toggle('active',t.getAttribute('data-type')===type);});
- var opts=q('.vid-options',block);opts.innerHTML=list.length>1?list.map(function(o,i){return '<div class="vid-opt-btn'+(i===idx?' active':'')+'" data-i="'+i+'">'+(o.l||('Option '+(i+1))).replace(/[<>&"]/g,'')+'</div>';}).join(''):'';
+ qa('.vid-tab',block).forEach(function(t){var on=t.getAttribute('data-type')===type;t.classList.toggle('active',on);t.setAttribute('aria-selected',on?'true':'false');});
+ var opts=q('.vid-options',block);opts.innerHTML=list.length>1?list.map(function(o,i){return '<div class="vid-opt-btn'+(i===idx?' active':'')+'" data-i="'+i+'" role="button" tabindex="0" aria-pressed="'+(i===idx)+'">'+(o.l||('Option '+(i+1))).replace(/[<>&"]/g,'')+'</div>';}).join(''):'';
  opts.style.display=list.length>1?'':'none';block.setAttribute('data-type',type);facade(q('.video-box',block),list[idx].id);
  var ps=qa('.seo-desc',block);var mine=ps.filter(function(p){return p.getAttribute('data-tab')===type&&p.getAttribute('data-i')===String(idx);});
  if(!mine.length)mine=ps.filter(function(p){return p.getAttribute('data-tab')===type&&p.getAttribute('data-i')==='*';});
  ps.forEach(function(p){p.classList.toggle('on',mine.indexOf(p)!==-1);});}
 document.addEventListener('click',function(e){
  var t=e.target.closest('.vid-tab');if(t){show(t.closest('.seo-meaning'),t.getAttribute('data-type'),0);return;}
- var o=e.target.closest('.vid-opt-btn');if(o){var b=o.closest('.seo-meaning');show(b,b.getAttribute('data-type')||'how',+o.getAttribute('data-i'));return;}
- var m=e.target.closest('button.meaning-btn');if(m){var k=m.getAttribute('data-k');qa('.seo-meaning').forEach(function(b){b.hidden=b.getAttribute('data-k')!==k;});qa('button.meaning-btn').forEach(function(x){x.classList.toggle('active',x===m);});return;}
+ var o=e.target.closest('.seo-meaning .vid-opt-btn');if(o){var b=o.closest('.seo-meaning'),i=+o.getAttribute('data-i'),kb=document.activeElement===o;show(b,b.getAttribute('data-type')||'how',i);
+  if(kb){var n=q('.vid-opt-btn[data-i="'+i+'"]',b);if(n)n.focus();}return;}
+ var m=e.target.closest('button.meaning-btn');if(m){var k=m.getAttribute('data-k');qa('.seo-meaning').forEach(function(b){b.hidden=b.getAttribute('data-k')!==k;});qa('button.meaning-btn').forEach(function(x){x.classList.toggle('active',x===m);x.setAttribute('aria-pressed',x===m?'true':'false');});return;}
  var y=e.target.closest('a.seo-yt');if(y){e.preventDefault();var f=document.createElement('iframe');var id=y.getAttribute('data-yt');
   f.src='https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&mute=1&loop=1&playlist='+id+'&rel=0&playsinline=1';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.title='ASL video';y.parentNode.replaceChildren(f);}
 });
+// Video tabs and options are not <button>s: Enter or Space works them like a button.
+document.addEventListener('keydown',function(e){if((e.key!=='Enter'&&e.key!==' ')||e.altKey||e.ctrlKey||e.metaKey)return;
+ var t=e.target;if(t.matches&&t.matches('.vid-tab,.seo-meaning .vid-opt-btn')){e.preventDefault();t.click();}});
 })();
 </script>"""
 
@@ -365,12 +371,13 @@ def asset_img(look, key, name, default="png"):
 
 
 def header_html(look, active=""):
-    items = "".join(f'<a class="nav-item{" active" if k == active else ""}" href="{esc(u)}">{esc(t)}</a>' for k, t, u in NAV)
-    return (f'<header class="header" style="display:flex;">'
+    items = "".join(f'<a class="nav-item{" active" if k == active else ""}" href="{esc(u)}"{" aria-current=\"page\"" if k == active else ""}>{esc(t)}</a>' for k, t, u in NAV)
+    return (f'<a class="skip-link" href="#main">Skip to main content</a>'
+            f'<header class="header" style="display:flex;">'
             f'<a class="header-logo" href="/"><img class="signbiz-logo-icon" alt="SignBiz logo" src="{asset_img(look, "logo", "signbiz-logo")}"/>'
             f'<div><div class="header-logo-text">SignBiz</div><div class="header-logo-sub">Business Sign Language</div></div></a>'
             f'<div class="header-gallaudet-lockup" title="Gallaudet University"><img class="header-gallaudet-logo" alt="Gallaudet University logo" src="{asset_img(look, "gal", "gallaudet-logo")}"/></div>'
-            f'<nav class="header-nav">{items}</nav>'
+            f'<nav class="header-nav" aria-label="Main menu">{items}</nav>'
             f'<div class="header-right"><a class="hdr-btn" href="/?page=dictionary"><i class="ti ti-search"></i> Search signs</a></div>'
             f'</header>')
 
@@ -401,7 +408,7 @@ def page(look, title, desc, path, body, jsonld, og_image=None, canonical=None, a
 <link rel="stylesheet" href="/{ASSETS}/signbiz.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 {ld}</head>
-<body>{header_html(look, active)}<main class="seo-main">{SEARCH_HTML}{body}</main>{footer_html(look)}{PAGE_JS}{SEARCH_JS}{extra_js}</body></html>"""
+<body>{header_html(look, active)}<main class="seo-main" id="main" tabindex="-1">{SEARCH_HTML}{body}</main>{footer_html(look)}{PAGE_JS}{SEARCH_JS}{extra_js}</body></html>"""
 
 
 # ───────────────────────── build ─────────────────────────
@@ -463,10 +470,10 @@ def main(signs_path, out, index_html=None, senses_path=None, old_slug_ids=None):
     def meaning_block(w, k, active, name, label):
         data = {t: [{"id": v["id"], "l": v.get("label") or ""} for v in vids(w, t)] for t in VID_META}
         data = {t: l for t, l in data.items() if l}
-        tabs = "".join(f'<div class="vid-tab{" active" if t == "how" else ""}" data-type="{t}"><i class="ti {VID_META[t][0]}"></i><span>{VID_META[t][1]}</span></div>'
+        tabs = "".join(f'<div class="vid-tab{" active" if t == "how" else ""}" data-type="{t}" role="tab" tabindex="0" aria-selected="{"true" if t == "how" else "false"}"><i class="ti {VID_META[t][0]}" aria-hidden="true"></i><span>{VID_META[t][1]}</span></div>'
                        for t in VID_META if t in data)
         how = data["how"]
-        opts = "".join(f'<div class="vid-opt-btn{" active" if i == 0 else ""}" data-i="{i}">{esc(o["l"] or f"Option {i + 1}")}</div>' for i, o in enumerate(how)) if len(how) > 1 else ""
+        opts = "".join(f'<div class="vid-opt-btn{" active" if i == 0 else ""}" data-i="{i}" role="button" tabindex="0" aria-pressed="{"true" if i == 0 else "false"}">{esc(o["l"] or f"Option {i + 1}")}</div>' for i, o in enumerate(how)) if len(how) > 1 else ""
         first = how[0]["id"]
         cap = f"How to sign {name} in ASL" + (f" ({label})" if label else "")
         video = (f'<div class="video-box"><a class="seo-yt" href="https://www.youtube.com/watch?v={esc(first)}" data-yt="{esc(first)}" aria-label="Play video: {esc(cap)}">'
@@ -490,7 +497,7 @@ def main(signs_path, out, index_html=None, senses_path=None, old_slug_ids=None):
         open_btn = (f'<div class="seo-actions"><a class="entry-nav-btn seo-open" href="/?sign={esc(sign_param(w))}">'
                     f'<i class="ti ti-book-2"></i> Open in the SignBiz dictionary</a></div>')
         return (f'<div class="seo-meaning" data-k="{k}" data-type="how" data-vids="{esc(json.dumps(data))}"{"" if k == active else " hidden"}>'
-                f'<div class="entry-tags">{pills(w)}</div><div class="vid-tabs">{tabs}</div>'
+                f'<div class="entry-tags">{pills(w)}</div><div class="vid-tabs" role="tablist" aria-label="Video type">{tabs}</div>'
                 f'<div class="vid-options"{"" if opts else " style=\"display:none\""}>{opts}</div>{video}{descs}{open_btn}</div>')
 
     def crumbs(cats, extra=""):
@@ -499,7 +506,7 @@ def main(signs_path, out, index_html=None, senses_path=None, old_slug_ids=None):
             parts.append(f'<a href="/topic/{cat_slug[cats[0]]}/">{esc(cats[0])}</a>')
         if extra:
             parts.append(extra)
-        return '<nav class="seo-crumbs">' + " › ".join(parts) + "</nav>"
+        return '<nav class="seo-crumbs" aria-label="Breadcrumb">' + " › ".join(parts) + "</nav>"
 
     def breadcrumb_ld(items):
         return {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
@@ -541,7 +548,7 @@ def main(signs_path, out, index_html=None, senses_path=None, old_slug_ids=None):
                          + (f" ({'; '.join(labels)})" if labels else "") + ".")
                 mbar = ('<div class="meaning-bar"><p class="meaning-bar-title"><i class="ti ti-list-numbers"></i> '
                         f'This word has {len(g)} signs, depending on the meaning:</p><div class="meaning-bar-list">'
-                        + "".join(f'<button class="meaning-btn{" active" if k == active else ""}" data-k="{k}"><span class="meaning-num">{k}.</span>'
+                        + "".join(f'<button type="button" class="meaning-btn{" active" if k == active else ""}" data-k="{k}" aria-pressed="{"true" if k == active else "false"}"><span class="meaning-num">{k}.</span>'
                                   f'{esc(senses.get(w["id"]) or f"Sign {k}")}</button>' for k, w in enumerate(g, 1))
                         + "</div></div>")
             else:
@@ -556,7 +563,7 @@ def main(signs_path, out, index_html=None, senses_path=None, old_slug_ids=None):
                         '<i class="ti ti-list"></i> All Signs A–Z</a></div>')
             return (crumbs(cats) + '<div class="detail-card">'
                     + '<div class="entry-header-row"><div class="entry-title-block">'
-                    + f'<h1 class="entry-en">{esc(name)}{esc(abbr_t)}</h1>' + (f'<p class="entry-es">{esc(es)}</p>' if es else "")
+                    + f'<h1 class="entry-en">{esc(name)}{esc(abbr_t)}</h1>' + (f'<p class="entry-es" lang="es">{esc(es)}</p>' if es else "")
                     + (f'<p class="entry-aliases"><span>Also called:</span> {esc(", ".join(alias_nice(a) for a in other_names))}</p>' if other_names else "")
                     + "</div>" + home_btn + "</div>"
                     + f'<p class="seo-intro">{esc(intro)} From SignBiz, the business and finance ASL dictionary of Gallaudet University.</p>'
@@ -600,7 +607,7 @@ def main(signs_path, out, index_html=None, senses_path=None, old_slug_ids=None):
         members = sorted({base_by_id[w["id"]] for w in words if c in (w.get("cat") or [])})
         path = f"/topic/{cs}/"
         bg, fg = color_for("Category" + c)
-        body = (f'<nav class="seo-crumbs"><a href="/">SignBiz</a> › <a href="/signs/">All signs</a></nav>'
+        body = (f'<nav class="seo-crumbs" aria-label="Breadcrumb"><a href="/">SignBiz</a> › <a href="/signs/">All signs</a></nav>'
                 f'<div class="detail-card"><div class="entry-header-row"><div class="entry-title-block"><h1 class="entry-en">{esc(c)}</h1>'
                 f'<p class="seo-count">{len(members)} signs in American Sign Language</p></div></div>'
                 f'<p class="seo-intro">Business and finance signs about {esc(c.lower())} in ASL, with video. From SignBiz, Gallaudet University.</p>'
@@ -629,13 +636,13 @@ def main(signs_path, out, index_html=None, senses_path=None, old_slug_ids=None):
     for key, label, sl, tip in sorted(entries, key=lambda e: e[0]):
         k = slugify(key)[:1].upper()
         letters[k if k.isalpha() else "#"].append((label, sl, tip))
-    body = ('<nav class="seo-crumbs"><a href="/">SignBiz</a> › All signs</nav><div class="detail-card seo-az">'
+    body = ('<nav class="seo-crumbs" aria-label="Breadcrumb"><a href="/">SignBiz</a> › All signs</nav><div class="detail-card seo-az">'
             '<div class="entry-header-row"><div class="entry-title-block"><h1 class="entry-en">Business &amp; Finance Signs in ASL (A–Z)</h1>'
             f'<p class="seo-count">{len(groups)} signs</p></div></div>'
             '<div class="entry-tags">' + "".join(
                 f'<a class="pill" style="background:{color_for("Category" + c)[0]};color:{color_for("Category" + c)[1]};text-decoration:none" href="/topic/{s}/">{esc(c)}</a>'
                 for c, s in cat_slug.items()) + "</div>"
-            + '<p class="seo-none" id="seoNone" hidden>No signs found.</p>'
+            + '<p class="seo-none" id="seoNone" role="status" hidden>No signs found.</p>'
             + '<div class="seo-letters">' + "".join(f'<a class="vid-opt-btn" style="text-decoration:none" href="#l-{k}">{k}</a>' for k in letters) + "</div>"
             + "".join(f'<h2 class="seo-group-h" id="l-{k}">{k}</h2><div class="entry-related-list">' + "".join(
                 f'<a class="entry-related-chip" href="/sign/{sl}/"{f" title=\"{esc(tip)}\"" if tip else ""}>{esc(label)}</a>' for label, sl, tip in bs) + "</div>" for k, bs in letters.items())
