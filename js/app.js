@@ -1609,11 +1609,31 @@ window.closeMobileMenu=function(){
   document.querySelector('.mobile-menu-btn')?.setAttribute('aria-expanded','false');
 };
 window.toggleMobileSearch=function(){
+  const btn=document.getElementById('mobileSearchBtn');
+  // Tablet / zoomed-in desktop: the 🔍 opens a small search box under the header.
+  if(window.innerWidth>768 && document.documentElement.classList.contains('hdr-search-pop')){
+    const pop=document.querySelector('.header-search'); if(!pop) return;
+    if(pop.classList.contains('pop-open')){ window.closeSearchPop(true); return; }
+    const h=document.getElementById('mainHeader').getBoundingClientRect(), r=btn.getBoundingClientRect();
+    pop.style.right=Math.max(8,Math.round(h.right-r.right))+'px';
+    pop.classList.add('pop-open'); btn?.setAttribute('aria-expanded','true');
+    document.getElementById('globalSearch').focus();
+    return;
+  }
   const bar=document.getElementById('mobileSearchBar');
   if(!bar) return;
   const opening=!bar.classList.contains('show');
   bar.classList.toggle('show',opening);
+  btn?.setAttribute('aria-expanded',String(opening));
   if(opening) document.getElementById('mobileGlobalSearch').focus();
+};
+// Closes the tablet pop-up search box (the typed text, and the list filter it sets, are kept).
+window.closeSearchPop=function(returnFocus){
+  const pop=document.querySelector('.header-search'); if(!pop || !pop.classList.contains('pop-open')) return;
+  pop.classList.remove('pop-open'); pop.style.right='';
+  if(typeof closeAcDropdown==='function') closeAcDropdown();
+  const btn=document.getElementById('mobileSearchBtn'); btn?.setAttribute('aria-expanded','false');
+  if(returnFocus) btn?.focus();
 };
 // The mobile search bar is a separate input from the desktop header
 // search (different element so it can be hidden/shown independently),
@@ -1753,6 +1773,7 @@ window.showPage=function(p,extra){
   const showSearch=(p==='dict');
   if(searchWrap) searchWrap.classList.toggle('hs-visible',showSearch);
   if(mobileSearchBtn) mobileSearchBtn.style.display=showSearch?'flex':'none';
+  if(!showSearch) window.closeSearchPop?.(false);
   if(!showSearch && mobileSearchBar) mobileSearchBar.classList.remove('show');
   if(p==='login'){ document.getElementById('pageLogin').classList.add('active'); }
   else if(p==='topics'){ document.getElementById('pageTopics').classList.add('active'); document.querySelectorAll('.nav-item[data-page="topics"]').forEach(el=>el.classList.add('active')); (dataLoadedPromise||Promise.resolve()).then(renderTopicsLanding); }
@@ -2701,7 +2722,8 @@ window.renderLessonsPreview=function(){
   document.getElementById('lessonsSummary').innerHTML=rows.length
     ? `${rows.length} lesson${rows.length===1?'':'s'} · <span class="${errs?'lesson-note-err':''}">${errs} error${errs===1?'':'s'}</span> · <span class="${warns?'lesson-note-warn':''}">${warns} warning${warns===1?'':'s'}</span>`
     : 'No lessons — saving will remove all lesson materials from this chapter.';
-  document.getElementById('lessonsPreview').innerHTML=rows.length
+  const lpT=document.getElementById('lessonsPreview'); if(rows.length) lpT.removeAttribute('role'); else lpT.setAttribute('role','presentation');
+  lpT.innerHTML=rows.length
     ? '<tr><th>#</th><th>Lesson</th><th>Student Activity Packet</th><th>Google Slides</th><th>Checks</th></tr>'+rows.map(r=>`
       <tr class="${r.errors.length?'err':(r.warnings.length?'warn':'')}">
         <td>${r.n}</td><td>${esc(r.title)}</td><td>${cell(r.packet,r.pu)}</td><td>${cell(r.slides,r.su)}</td>
@@ -3407,6 +3429,7 @@ function renderAcDropdown(q){ renderAcDropdownInto('searchAutocomplete',q); acFo
 function renderMobileAcDropdown(q){ renderAcDropdownInto('mobileSearchAutocomplete',q); }
 window.acSelect=function(id){
   closeAcDropdown();
+  window.closeSearchPop(false);
   document.getElementById('globalSearch').value='';
   const mSearch=document.getElementById('mobileGlobalSearch'); if(mSearch) mSearch.value='';
   // Search is a global, cross-topic lookup — always clear whatever Topic/
@@ -3443,9 +3466,11 @@ window.onSearchKeydown=function(e){
   if(e.key==='ArrowDown'){ e.preventDefault(); acFocusIndex=Math.min(acFocusIndex+1,items.length-1); items.forEach((el,i)=>el.classList.toggle('focused',i===acFocusIndex)); }
   else if(e.key==='ArrowUp'){ e.preventDefault(); acFocusIndex=Math.max(acFocusIndex-1,0); items.forEach((el,i)=>el.classList.toggle('focused',i===acFocusIndex)); }
   else if(e.key==='Enter'){ if(acFocusIndex>=0 && items[acFocusIndex]){ acSelect(items[acFocusIndex].dataset.id); } }
-  else if(e.key==='Escape'){ closeAcDropdown(); }
+  else if(e.key==='Escape'){ const dd2=document.getElementById('searchAutocomplete'); if(dd2 && dd2.classList.contains('show')) closeAcDropdown(); else window.closeSearchPop(true); }
 };
 document.addEventListener('click',e=>{ if(!e.target.closest('.header-search') && !e.target.closest('.mobile-search-bar')) closeAcDropdown(); });
+// A click elsewhere closes the tablet pop-up search box, unless something is typed in it.
+document.addEventListener('click',e=>{ if(e.target.closest('.header-search') || e.target.closest('#mobileSearchBtn')) return; if(!(document.getElementById('globalSearch').value||'').trim()) window.closeSearchPop(false); });
 
 
 let filteredWordList=[];
@@ -3605,7 +3630,7 @@ function renderWordListPage(){
     return `<div class="word-row${isActive?' active':''}" onclick="selectWord(${jsStr(w.id)})" role="button" tabindex="0" data-kb${isActive?' aria-current="true"':''}>
       <span class="word-en"${showEs?' lang="es"':''}>${esc(primary)}</span>
       <span class="word-sub">${esc(sub)}</span>
-      <span class="pill" style="background:${cc[0]};color:${cc[1]}">${esc(hands[0]||'')}</span>
+      <span class="pill" style="background:${cc[0]};color:${cc[1]}">${hands[0]?'<span class="sr-only">Handshape </span>':''}${esc(hands[0]||'')}</span>
     </div>`;
   }).join('');
 
@@ -4401,6 +4426,35 @@ document.addEventListener('keydown',e=>{
 });
 // Text boxes show their focus ring only for people moving with the Tab key, not on a click or tap.
 document.addEventListener('keydown',e=>{ if(e.key==='Tab') document.documentElement.classList.add('kb-nav'); },true);
+// Tablets / zoomed-in desktops: when the full header is wider than the screen, step it
+// down one stage at a time until it fits (see the matching CSS in index.html):
+// search box → 🔍 pop-up, no Gallaudet logo, tighter spacing, icon-only buttons,
+// and only as a last resort the phone-style ☰ menu.
+(function(){
+  const root=document.documentElement; let raf=0;
+  const STAGES=['hdr-search-pop','hdr-no-galla','hdr-snug','hdr-tight','hdr-compact'];
+  function fitHeader(){
+    const h=document.getElementById('mainHeader'); if(!h) return;
+    // Too wide: something runs past the header's side padding. Too tall: menu words wrap onto
+    // three lines (the normal header is about 66px high), which looks crowded.
+    const tooWide=()=>{ if(h.scrollWidth>h.clientWidth+1) return true; const hr=h.getBoundingClientRect(), pad=parseFloat(getComputedStyle(h).paddingRight)||0;
+      if([...h.children].some(c=>c.offsetParent!==null && getComputedStyle(c).position!=='fixed' && c.getBoundingClientRect().right>hr.right-pad+1)) return true;
+      return window.innerWidth>768 && hr.height>72; };
+    root.classList.remove(...STAGES);
+    if(h.style.display!=='none'){
+      if(window.innerWidth<=768){ if(tooWide()) root.classList.add('hdr-tight'); }
+      else for(const c of STAGES){ if(!tooWide()) break; root.classList.add(c); }
+    }
+    if(!root.classList.contains('hdr-search-pop')) window.closeSearchPop?.(false);
+    if(window.innerWidth>768 && !root.classList.contains('hdr-compact')){ const nav=document.getElementById('headerNav'); if(nav && nav.classList.contains('mobile-open')) window.closeMobileMenu?.(); }
+  }
+  const sched=()=>{ cancelAnimationFrame(raf); raf=requestAnimationFrame(fitHeader); };
+  window.addEventListener('resize',sched);
+  const start=()=>{ const h=document.getElementById('mainHeader'); if(!h) return;
+    // typing in the search box redraws its suggestion list; that never changes the header width
+    new MutationObserver(ms=>{ if(ms.some(m=>!m.target.closest?.('.search-autocomplete'))) sched(); }).observe(h,{childList:true,subtree:true,attributes:true,attributeFilter:['style']}); sched(); };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
+})();
 document.addEventListener('pointerdown',()=>document.documentElement.classList.remove('kb-nav'),true);
 // Menu dropdowns (Resources ▾, About us ▾) open on mouse hover; for the keyboard they open
 // while Tab is on the menu entry or inside its list, and Escape closes them.

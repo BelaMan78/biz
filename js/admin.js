@@ -4606,7 +4606,7 @@ window.confirmDelete=async function(){
 window.switchAdminTab=async function(tab){
   ['signs','options','handshapes','feedback','review','contacts','elan','related'].forEach(t=>{
     const k=t.charAt(0).toUpperCase()+t.slice(1);
-    document.getElementById('at'+k)?.classList.toggle('active',t===tab);
+    const atEl=document.getElementById('at'+k); if(atEl){ atEl.classList.toggle('active',t===tab); atEl.setAttribute('aria-selected',String(t===tab)); }
     document.getElementById('ap'+k)?.classList.toggle('active',t===tab);
   });
   document.getElementById('addSignBtn').style.display=tab==='signs'?'':'none';
