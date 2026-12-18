@@ -1775,6 +1775,12 @@ window.showPage=function(p,extra){
   if(mobileSearchBtn) mobileSearchBtn.style.display=showSearch?'flex':'none';
   if(!showSearch) window.closeSearchPop?.(false);
   if(!showSearch && mobileSearchBar) mobileSearchBar.classList.remove('show');
+  // Leaving the Dictionary clears a half-typed search, so coming back shows the full list
+  // (the list is filtered again by doFilter() when the Dictionary opens).
+  if(!showSearch){
+    ['globalSearch','mobileGlobalSearch'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+    if(typeof closeAcDropdown==='function') closeAcDropdown();
+  }
   if(p==='login'){ document.getElementById('pageLogin').classList.add('active'); }
   else if(p==='topics'){ document.getElementById('pageTopics').classList.add('active'); document.querySelectorAll('.nav-item[data-page="topics"]').forEach(el=>el.classList.add('active')); (dataLoadedPromise||Promise.resolve()).then(renderTopicsLanding); }
   else if(p==='catopt'){
