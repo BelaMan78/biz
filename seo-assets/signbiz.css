@@ -46,7 +46,6 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 .header-logo i{font-size:22px;color:rgba(255,255,255,0.9);}
 .header-logo .signbiz-logo-icon{height:38px;width:auto;flex-shrink:0;}
 .header-logo-text{font-size:15px;font-weight:500;color:white;line-height:1.2;}
-.header-logo-sub{font-size:10px;color:rgba(255,255,255,0.8);letter-spacing:0.05em;text-transform:uppercase;}
 .header-gallaudet-lockup{display:flex;align-items:center;gap:6px;margin-right:14px;flex-shrink:0;order:20;}
 .header-gallaudet-logo{height:28px;width:auto;display:none;}
 .header-gallaudet-logo[src]:not([src=""]){display:block;}
@@ -582,7 +581,6 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
   .header-logo i{font-size:19px;}
   .header-logo .signbiz-logo-icon{height:32px;width:auto;}
   .header-logo-text{font-size:13px;}
-  .header-logo-sub{font-size:8px;}
   .header-nav{
     display:none;
   }
@@ -777,7 +775,6 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 @media (max-height: 500px) and (orientation: landscape){
   .header-logo{padding:8px 0;gap:6px;}
   .signbiz-logo-icon{height:30px;}
-  .header-logo-sub{display:none;} /* reclaim vertical space — not worth an extra line of subtitle when height is this tight */
   .header-gallaudet-lockup{display:none;}
   .nav-item{font-size:12px;}
   .main-layout{min-height:0;} /* let content size naturally instead of forcing height:100vh-141px against a header that's now shorter than that number assumes */
@@ -977,6 +974,35 @@ a[target="_blank"]::after{content:"\200B" / " (opens in a new tab)";}
   .star{display:inline-block;min-width:28px;min-height:28px;text-align:center;}
   .mobile-back-btn{min-height:32px;}
 }
+/* Tablets and zoomed-in desktops: when the full header does not fit, js/app.js steps it down
+   one stage at a time: search box → 🔍 with a small pop-up search box, then no Gallaudet logo
+   (it is also in the footer), then tighter spacing, then icon-only buttons. The phone-style
+   ☰ menu is only a last resort (e.g. admins' extra buttons on a narrow screen). */
+@media (min-width:769px){
+  html:not(.hdr-search-pop) .mobile-search-btn{display:none !important;}
+  html.hdr-search-pop .header-search,html.hdr-search-pop .header-search.hs-visible{display:none;}
+  html.hdr-search-pop .header-search.hs-visible.pop-open{display:flex;position:absolute;top:calc(100% + 6px);right:24px;margin:0;width:min(340px,calc(100vw - 32px));padding:2px 12px;background:#fff;border:1px solid var(--border2);box-shadow:0 10px 28px rgba(0,0,0,0.30);z-index:300;}
+  html.hdr-search-pop .header-search.pop-open input{width:auto;flex:1;min-width:0;padding:10px 0;color:var(--text);}
+  /* white box, so it is obvious where to type */
+  html.hdr-search-pop .header-search.pop-open input::placeholder{color:var(--text3);}
+  html.hdr-search-pop .header-search.pop-open i{color:var(--text3);}
+  html.kb-nav.hdr-search-pop .header-search.pop-open:focus-within{box-shadow:0 0 0 3px #1a5fb4,0 10px 28px rgba(0,0,0,0.30);}
+  html.kb-nav.hdr-search-pop .header-search.pop-open input:focus-visible{outline:none;}
+  html.hdr-no-galla .header-gallaudet-lockup{display:none;}
+  html.hdr-snug .header-logo{margin-right:16px;}
+  html.hdr-snug .nav-item{padding:0 10px;}
+  html.hdr-compact .header{gap:8px;}
+  html.hdr-compact .mobile-menu-btn{display:flex;}
+  html.hdr-compact .header-logo{margin-right:auto;}
+  html.hdr-compact .header-nav{display:none;}
+  html.hdr-compact .header-nav.mobile-open{display:flex;flex-direction:column;align-items:stretch;position:fixed;top:0;left:0;bottom:0;width:78vw;max-width:300px;background:var(--accent);z-index:401;flex:none;padding-top:56px;overflow-y:auto;box-shadow:4px 0 24px rgba(0,0,0,0.25);}
+  html.hdr-compact .header-nav.mobile-open .nav-item{padding:13px 20px;border-bottom:0.5px solid rgba(255,255,255,0.12);justify-content:flex-start;}
+  html.hdr-compact .header-nav.mobile-open .nav-item.active{border-bottom-color:rgba(255,255,255,0.12);background:rgba(255,255,255,0.1);}
+  html.hdr-compact .mobile-nav-overlay.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:400;}
+}
+/* Still too wide: header buttons keep only their icon; the word is still read out by screen readers. */
+html.hdr-tight .hdr-btn{padding:7px 8px;font-size:0;gap:0;}
+html.hdr-tight .hdr-btn i{font-size:16px;}
 /* 400% zoom (a 320 px wide screen): nothing may run off the side. */
 @media (max-width:360px){
   .header-right{margin-right:0;margin-left:2px;}
