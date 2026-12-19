@@ -1060,3 +1060,25 @@ a.meaning-btn{text-decoration:none;display:inline-block;}
 .seo-ac-none{padding:12px 14px;font-size:14px;color:var(--text3);}
 .seo-none{font-size:14px;color:var(--text3);margin:16px 0 4px;}
 .seo-az [hidden]{display:none!important;}
+/* ── About us / Resources / lesson pages ── */
+.seo-subnav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;}
+a.aboutus-tab{text-decoration:none;display:inline-flex;align-items:center;min-height:24px;}
+.seo-main .aboutus-content-view a{color:var(--accent);}
+.seo-main .res-grid,.seo-main .news-grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));margin-top:14px;}
+.seo-main .res-desc{display:block;-webkit-line-clamp:unset;max-height:none;overflow:visible;}
+.seo-main .res-desc ul{margin:4px 0 8px;padding-left:20px;}
+.seo-main .res-desc p{margin:0 0 6px;}
+a.res-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+.seo-h2{font-size:17px;font-weight:600;color:var(--text);margin:22px 0 8px;}
+.seo-lessons{margin:6px 0 4px;padding-left:22px;}
+.seo-lessons li{margin:0 0 10px;line-height:1.5;}
+.seo-lessons .seo-lesson-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;}
+.seo-book{display:flex;gap:16px;align-items:flex-start;margin:18px 0 6px;}
+.seo-book img{width:84px;height:auto;border-radius:var(--r-sm);box-shadow:0 2px 8px rgba(0,0,0,.15);flex-shrink:0;}
+.seo-book h2{margin-top:0;}
+.seo-chapters{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:8px;}
+@media(max-width:560px){.seo-book{flex-direction:column;gap:10px;}.seo-book img{width:72px;}}
+.seo-chapters a{display:block;padding:10px 12px;border:0.5px solid var(--border2);border-radius:var(--r-md);background:var(--bg);color:var(--text);text-decoration:none;font-weight:500;}
+.seo-chapters a:hover{border-color:var(--accent);color:var(--accent);}
+.seo-chapters span{display:block;font-size:12px;font-weight:400;color:var(--text3);margin-top:2px;}
+.seo-footer-links a{color:inherit;}
