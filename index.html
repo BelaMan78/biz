@@ -94,6 +94,8 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 .site-footer{background:var(--gallaudet-navy);color:rgba(255,255,255,0.85);padding:32px 20px 28px;margin-top:40px;}
 .site-footer-inner{max-width:640px;margin:0 auto;text-align:center;}
 .site-footer-line a{display:inline-block;padding:5px 2px;}
+.site-footer-login{background:none;border:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:5px 2px;min-height:24px;}
+.site-footer-login:hover{color:#fff;}
 .site-footer :focus-visible{outline-color:#fff;}
 .site-footer-gallaudet-logo{height:110px;width:auto;display:none;margin:0 auto 16px;}
 .site-footer-gallaudet-logo[src]:not([src=""]){display:block;}
@@ -1118,7 +1120,6 @@ html.hdr-tight .hdr-btn i{font-size:16px;}
     <button class="hdr-btn" id="navManageBtn" style="display:none;" onclick="toggleNavManageMode()"><i class="ti ti-arrows-move"></i> Manage nav</button>
     <button class="hdr-btn" id="adminNavBtn" style="display:none;" onclick="showPage('admin')"><i class="ti ti-settings"></i> Manage</button>
     <button class="hdr-btn" id="rebuildSnapshotBtn" style="display:none;" onclick="manualRebuildSnapshot()" title="Rebuild the cached public copy of the dictionary that visitors load (normally happens automatically after every save — use this if something looks out of sync)"><i class="ti ti-refresh"></i> Rebuild snapshot</button>
-    <button class="hdr-btn" id="loginNavBtn" onclick="showPage('login')"><i class="ti ti-login"></i> Login</button>
     <button class="hdr-btn" id="logoutBtn" style="display:none;" onclick="doLogout()"><i class="ti ti-logout"></i> Sign out</button>
   </div>
 </header>
@@ -1662,6 +1663,7 @@ html.hdr-tight .hdr-btn i{font-size:16px;}
     <img class="site-footer-gallaudet-logo" alt="Gallaudet University Department of Business logo" src="images/gallaudet-business-logo.png" />
     <p class="site-footer-line">Developed with support from the National Endowment for Financial Education.</p>
     <p class="site-footer-line"><a href="/signs/" style="color:inherit;">Browse all signs A–Z</a></p>
+    <p class="site-footer-line" id="footerLoginLine"><button type="button" class="site-footer-login" id="loginNavBtn" onclick="openStaffLogin()">Staff login</button></p>
     <p class="site-footer-copyright">© 2026 Gallaudet University</p>
   </div>
 </footer>
