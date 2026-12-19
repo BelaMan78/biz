@@ -6,13 +6,16 @@ taken from index.html and its images/ folder at build time).
 
 Builds:  sign/<word>/ (+ sign/<word>/2/, /3/ … for other meanings), topic/<category>/,
          signs/ (A–Z), seo-assets/ (CSS from index.html + logos from images/), sitemap.xml, robots.txt
+         and (automatic run) about/<page>/, resources/webinars/, resources/news/, lessons/ and
+         lessons/<book>/<chapter>/ from the site's About us, Resources and lesson content
 
 Manual:     python3 signbiz_seo.py signs.json OUT_DIR [index.html]
 Automatic:  python3 .github/signbiz_seo.py SITE_DIR      (used by .github/workflows/update-seo.yml:
             reads the dictionary from Firebase, updates only changed pages in SITE_DIR)
 index.html itself is never changed.
 """
-import base64, collections, datetime, hashlib, html, json, os, re, shutil, sys, tempfile, unicodedata, urllib.request
+import base64, collections, datetime, gzip, hashlib, html, json, os, re, shutil, sys, tempfile, unicodedata, urllib.request
+from html.parser import HTMLParser
 
 SITE = "https://signbusiness.org"
 TODAY = datetime.date.today().isoformat()
@@ -47,6 +50,7 @@ def url_slug(s):
 DEFAULT_NAV = [("topics", "Topics", "/"), ("dict", "Dictionary", "/?page=dictionary"),
                ("resources", "Resources ▾", "/?page=resources"), ("aboutus", "About us ▾", "/?page=about-us")]
 NAV = list(DEFAULT_NAV)   # replaced by the site's own menu when it can be read from Firebase
+FOOTER_LINKS = []         # About us / Webinars / lessons pages, when they are built
 
 
 def sign_param(w):
@@ -171,6 +175,28 @@ a.meaning-btn{text-decoration:none;display:inline-block;}
 .seo-ac-none{padding:12px 14px;font-size:14px;color:var(--text3);}
 .seo-none{font-size:14px;color:var(--text3);margin:16px 0 4px;}
 .seo-az [hidden]{display:none!important;}
+/* ── About us / Resources / lesson pages ── */
+.seo-subnav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;}
+a.aboutus-tab{text-decoration:none;display:inline-flex;align-items:center;min-height:24px;}
+.seo-main .aboutus-content-view a{color:var(--accent);}
+.seo-main .res-grid,.seo-main .news-grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));margin-top:14px;}
+.seo-main .res-desc{display:block;-webkit-line-clamp:unset;max-height:none;overflow:visible;}
+.seo-main .res-desc ul{margin:4px 0 8px;padding-left:20px;}
+.seo-main .res-desc p{margin:0 0 6px;}
+a.res-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+.seo-h2{font-size:17px;font-weight:600;color:var(--text);margin:22px 0 8px;}
+.seo-lessons{margin:6px 0 4px;padding-left:22px;}
+.seo-lessons li{margin:0 0 10px;line-height:1.5;}
+.seo-lessons .seo-lesson-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;}
+.seo-book{display:flex;gap:16px;align-items:flex-start;margin:18px 0 6px;}
+.seo-book img{width:84px;height:auto;border-radius:var(--r-sm);box-shadow:0 2px 8px rgba(0,0,0,.15);flex-shrink:0;}
+.seo-book h2{margin-top:0;}
+.seo-chapters{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:8px;}
+@media(max-width:560px){.seo-book{flex-direction:column;gap:10px;}.seo-book img{width:72px;}}
+.seo-chapters a{display:block;padding:10px 12px;border:0.5px solid var(--border2);border-radius:var(--r-md);background:var(--bg);color:var(--text);text-decoration:none;font-weight:500;}
+.seo-chapters a:hover{border-color:var(--accent);color:var(--accent);}
+.seo-chapters span{display:block;font-size:12px;font-weight:400;color:var(--text3);margin-top:2px;}
+.seo-footer-links a{color:inherit;}
 """
 
 # Search box on every SEO page. It only searches the SEO word pages (/sign/…/): the list of
@@ -387,7 +413,8 @@ def footer_html(look):
             f'<img class="site-footer-gallaudet-logo" alt="Gallaudet University Department of Business logo" src="{asset_img(look, "galfoot", "gallaudet-footer")}"/>'
             f'<p class="site-footer-line">Developed with support from the National Endowment for Financial Education.</p>'
             f'<p class="site-footer-line"><a href="/signs/" style="color:inherit;">Browse all signs A–Z</a></p>'
-            f'<p class="site-footer-copyright">© {COPYRIGHT_YEAR} Gallaudet University</p>'
+            + (f'<p class="site-footer-line seo-footer-links">' + " · ".join(f'<a href="{esc(u)}">{esc(t)}</a>' for t, u in FOOTER_LINKS) + '</p>' if FOOTER_LINKS else '')
+            + f'<p class="site-footer-copyright">© {COPYRIGHT_YEAR} Gallaudet University</p>'
             f'</div></footer>')
 
 
@@ -411,12 +438,243 @@ def page(look, title, desc, path, body, jsonld, og_image=None, canonical=None, a
 <body>{header_html(look, active)}<main class="seo-main" id="main" tabindex="-1">{SEARCH_HTML}{body}</main>{footer_html(look)}{PAGE_JS}{SEARCH_JS}{extra_js}</body></html>"""
 
 
+# ───────────────────────── About us, Resources and lesson pages ─────────────────────────
+# Their text comes from the site's own content (publicSnapshot/site and /lists), which admins
+# write in the site's editor. It is HTML, so it is cleaned here: only ordinary text tags are kept,
+# links must be http(s)/mailto/relative, pictures http(s)//images/…, videos only YouTube.
+def safe_url(u, allow_data_img=False):
+    u = str(u or "").strip()
+    if re.match(r"(?i)^(https?:|mailto:|tel:)", u) or (u.startswith("/") and not u.startswith("//")) or u.startswith("#"):
+        return u
+    if allow_data_img and re.match(r"(?i)^data:image/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=\s]+$", u):
+        return u
+    return None
+
+
+def _clean_style(v):
+    keep = []
+    for part in str(v or "").split(";"):
+        if ":" not in part:
+            continue
+        k, val = (x.strip().lower() for x in part.split(":", 1))
+        if k in ("text-align", "float", "width", "max-width", "height", "margin", "margin-left", "margin-right",
+                 "margin-top", "margin-bottom", "display") and re.fullmatch(r"[a-z0-9 .%#-]+", val):
+            keep.append(f"{k}:{val}")
+    return ";".join(keep)
+
+
+class _Clean(HTMLParser):
+    ALLOWED = {"p", "br", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "strong", "b", "em", "i", "u", "s",
+               "blockquote", "a", "img", "hr", "figure", "figcaption", "span", "div", "table", "thead", "tbody",
+               "tr", "th", "td", "code", "pre", "sub", "sup", "iframe"}
+    DROP_ALL = {"script", "style", "noscript", "template", "object", "svg", "math", "title", "textarea", "select"}
+    VOID = {"br", "img", "hr"}
+
+    def __init__(self, fix_link):
+        super().__init__(convert_charrefs=True)
+        self.out, self.stack, self.skip, self.fix_link = [], [], 0, fix_link
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.DROP_ALL:
+            self.skip += 1; return
+        if self.skip:
+            return
+        tag = "h2" if tag == "h1" else tag
+        if tag not in self.ALLOWED:
+            return
+        a = dict(attrs)
+        keep = []
+        if tag == "a":
+            href = safe_url(self.fix_link(a.get("href") or ""))
+            if href:
+                keep.append(("href", href))
+            if (a.get("target") or "") == "_blank" or (href or "").startswith("http"):
+                keep += [("target", "_blank"), ("rel", "noopener noreferrer")]
+        elif tag == "img":
+            src = safe_url(a.get("src"), allow_data_img=True)
+            if not src:
+                return
+            keep += [("src", src), ("alt", a.get("alt") or ""), ("loading", "lazy")]
+            for k in ("width", "height"):
+                if re.fullmatch(r"\d{1,4}", str(a.get(k) or "")):
+                    keep.append((k, a[k]))
+        elif tag == "iframe":
+            m = re.match(r"^https://www\.(?:youtube|youtube-nocookie)\.com/embed/([A-Za-z0-9_-]{6,20})", a.get("src") or "")
+            if not m:
+                self.skip += 1; self.stack.append("__dropped_iframe"); return
+            keep += [("src", f"https://www.youtube-nocookie.com/embed/{m.group(1)}"), ("title", a.get("title") or "Video"),
+                     ("loading", "lazy"), ("allowfullscreen", None), ("allow", "encrypted-media; picture-in-picture; fullscreen")]
+        elif tag in ("td", "th"):
+            for k in ("colspan", "rowspan"):
+                if re.fullmatch(r"\d{1,2}", str(a.get(k) or "")):
+                    keep.append((k, a[k]))
+        st = _clean_style(a.get("style")) if tag != "iframe" else ""
+        if st:
+            keep.append(("style", st))
+        self.out.append("<" + tag + "".join(f' {k}' if v is None else f' {k}="{esc(v)}"' for k, v in keep) + ">")
+        if tag not in self.VOID:
+            self.stack.append(tag)
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag not in self.VOID and (tag in self.ALLOWED or tag == "h1") and self.stack and self.stack[-1] == ("h2" if tag == "h1" else tag):
+            self.handle_endtag(tag)
+
+    def handle_endtag(self, tag):
+        if tag in self.DROP_ALL:
+            self.skip = max(0, self.skip - 1); return
+        if tag == "iframe" and self.stack and self.stack[-1] == "__dropped_iframe":
+            self.stack.pop(); self.skip = max(0, self.skip - 1); return
+        if self.skip:
+            return
+        tag = "h2" if tag == "h1" else tag
+        if tag in self.stack:
+            while self.stack:
+                t = self.stack.pop()
+                self.out.append(f"</{t}>")
+                if t == tag:
+                    break
+
+    def handle_data(self, data):
+        if not self.skip:
+            self.out.append(html.escape(data, quote=False))
+
+    def result(self):
+        self.close()
+        while self.stack:
+            t = self.stack.pop()
+            if not t.startswith("__"):
+                self.out.append(f"</{t}>")
+        return "".join(self.out)
+
+
+def clean_html(body, fix_link=lambda u: u):
+    c = _Clean(fix_link)
+    c.feed(str(body or ""))
+    out = c.result()
+    # The page title is the <h1>; when the text starts its sections at <h3>, move them up a level
+    # so screen-reader users get h1 → h2 → h3 without a gap.
+    while "<h2" not in out and re.search(r"<h[3-6][ >]", out):
+        out = re.sub(r"<(/?)h([3-6])([ >])", lambda m: f"<{m.group(1)}h{int(m.group(2)) - 1}{m.group(3)}", out)
+    return out
+
+
+def html_text(body):
+    t = re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", str(body or "")))
+    return re.sub(r"\s+", " ", html.unescape(t)).strip()
+
+
+def plain_html(s):
+    """Plain text as typed in the site's editors: blank line = new paragraph, "- " lines = a list."""
+    out = []
+    for block in re.split(r"\n\s*\n", str(s or "").strip()):
+        items, para = [], []
+        def flush_para():
+            if para:
+                out.append("<p>" + "<br>".join(esc(x) for x in para) + "</p>"); para.clear()
+        def flush_items():
+            if items:
+                out.append("<ul>" + "".join(f"<li>{esc(x)}</li>" for x in items) + "</ul>"); items.clear()
+        for line in block.split("\n"):
+            if not line.strip():
+                continue
+            m = re.match(r"^\s*[-•*]\s+(.*)", line)
+            if m:
+                flush_para(); items.append(m.group(1).strip())
+            else:
+                flush_items(); para.append(line.strip())
+        flush_para(); flush_items()
+    return "".join(out)
+
+
+def iso_date(s):
+    s = str(s or "").strip()
+    for f in ("%Y-%m-%d", "%B %d, %Y", "%b %d, %Y", "%B %d %Y", "%d %B %Y"):
+        try:
+            return datetime.datetime.strptime(s, f).date().isoformat()
+        except ValueError:
+            pass
+    return None
+
+
+def nice_date(s):
+    d = iso_date(s)
+    if not d:
+        return str(s or "")
+    dt = datetime.date.fromisoformat(d)
+    return f"{dt.strftime('%B')} {dt.day}, {dt.year}"
+
+
+def about_tab_slug(key):
+    """Same as aboutTabSlug() in js/app.js."""
+    return "contact" if key == "contact_sub" else re.sub(r"^custom_", "", str(key or "")).replace("_", "-")
+
+
+def about_pages(site):
+    order = (site.get("aboutTabOrder") or {}).get("order") or ["mission", "conditions", "privacy"]
+    extra = {p.get("key"): p for p in (site.get("aboutExtraPages") or {}).get("pages") or [] if isinstance(p, dict)}
+    pages, seen = [], set()
+    for key in order:
+        if not isinstance(key, str) or key in seen or key == "contact_sub":
+            continue
+        seen.add(key)
+        if key in ("mission", "conditions", "privacy"):
+            doc = site.get("about" + key.capitalize())
+        elif key.startswith("custom_") and key in extra:
+            doc = site.get("aboutCustom_" + key)
+        else:
+            continue
+        if not isinstance(doc, dict) or not html_text(doc.get("body")):
+            continue
+        label = str(doc.get("label") or (extra.get(key) or {}).get("label") or key).strip()
+        pages.append({"key": key, "slug": about_tab_slug(key), "label": label,
+                      "title": str(doc.get("title") or label).strip(), "body": doc.get("body") or ""})
+    return pages
+
+
+def lesson_fields(lists):
+    """Categories shown in the site's top menu (e.g. Financial Literacy Lessons) with their books and chapters."""
+    out = []
+    opts = [o for o in lists.get("customFieldOptions") or [] if isinstance(o, dict) and o.get("value")]
+    for cf in lists.get("customFields") or []:
+        if not isinstance(cf, dict) or cf.get("showInNav") is not True or cf.get("_hidden") or cf.get("researcherOnly"):
+            continue
+        books = sorted([b for b in cf.get("books") or [] if isinstance(b, dict) and b.get("id")], key=lambda b: float(b.get("order") or 0))
+        mine = sorted([o for o in opts if o.get("fieldId") == cf.get("id")], key=lambda o: float(o.get("order") or 0))
+        groups = []
+        for b in books:
+            groups.append((b, [o for o in mine if o.get("bookId") == b["id"]]))
+        ids = {b["id"] for b in books}
+        rest = [o for o in mine if o.get("bookId") not in ids]
+        if rest:
+            groups.append(({"id": "other", "title": "Other"}, rest))
+        out.append({"cf": cf, "slug": url_slug(cf.get("name")) or cf.get("id"), "groups": [(b, os_) for b, os_ in groups if os_]})
+    return out
+
+
+def extra_footer_links(extra):
+    links = []
+    if not extra:
+        return links
+    ab = about_pages(extra.get("site") or {})
+    if ab:
+        links.append(("About SignBiz", f"/about/{ab[0]['slug']}/"))
+    if ((extra.get("site") or {}).get("webinars") or {}).get("items"):
+        links.append(("Webinars", "/resources/webinars/"))
+    for lf in lesson_fields(extra.get("lists") or {}):
+        if lf["groups"]:
+            links.append((lf["cf"].get("name") or "Lessons", "/lessons/")); break
+    return links
+
+
 # ───────────────────────── build ─────────────────────────
-def main(signs_path, out, index_html=None, senses_path=None, old_slug_ids=None):
+def main(signs_path, out, index_html=None, senses_path=None, old_slug_ids=None, extra=None, keep_footer_links=None):
     words = json.load(open(signs_path, encoding="utf-8"))
     words = [w for w in words if not w.get("_hidden") and vids(w, "how")]   # same rule as the live site
     look = read_site_look(index_html)
     write_assets(look, out)
+    global FOOTER_LINKS
+    FOOTER_LINKS = extra_footer_links(extra) if extra else list(keep_footer_links or [])
     default_aliases = read_default_aliases(index_html)
     for w in words:
         if not isinstance(w.get("aliases"), list):     # same rule as wordAliases() on the site
@@ -677,6 +935,251 @@ def main(signs_path, out, index_html=None, senses_path=None, old_slug_ids=None):
         moved += 1
     write(f"/{ASSETS}/slug-ids.json", json.dumps(slug_ids, ensure_ascii=False, separators=(",", ":")))
 
+    # ── About us, Resources (Webinars, News) and lesson pages ──
+    # Built only when the site's content could be read (automatic run). Each page has the same
+    # text as the site and a button that opens the same tab in SignBiz.
+    extra_pages = 0
+    if extra:
+        site_c, lists_c = extra.get("site") or {}, extra.get("lists") or {}
+        abouts = about_pages(site_c)
+        about_slugs = {a["slug"] for a in abouts}
+        lfs = lesson_fields(lists_c)
+        lf_slugs = {lf["slug"] for lf in lfs if lf["groups"]}
+        prefixes = {"about", "resources", "lessons"}
+
+        def fix_link(u):
+            """Links in the site's text that point to a SignBiz tab → the page made here for it."""
+            m = re.match(r"^(?:https?://(?:www\.)?signbusiness\.org)?/\?(.*)$", html.unescape(str(u or "")).strip())
+            if not m:
+                return u
+            q = dict(x.split("=", 1) if "=" in x else (x, "") for x in m.group(1).split("&") if x)
+            pg, tab = q.get("page", ""), q.get("tab", "")
+            if pg == "about-us" and tab in about_slugs and len(q) == 2:
+                return f"/about/{tab}/"
+            if pg in lf_slugs and len(q) == 1:
+                return "/lessons/"
+            if pg == "resources" and tab in ("webinars", "news") and len(q) == 2:
+                return f"/resources/{tab}/"
+            return u
+
+        def open_btn(url, label="Open in SignBiz"):
+            return (f'<div class="seo-actions"><a class="entry-nav-btn seo-open" href="{esc(url)}">'
+                    f'<i class="ti ti-external-link" aria-hidden="true"></i> {esc(label)}</a></div>')
+
+        def crumbs_html(items):
+            return ('<nav class="seo-crumbs" aria-label="Breadcrumb">' + " › ".join(
+                f'<a href="{esc(u)}">{esc(n)}</a>' if u else esc(n) for n, u in items) + "</nav>")
+
+        # About us pages
+        for a in abouts:
+            path = f"/about/{a['slug']}/"
+            tabs = "".join(
+                f'<a class="aboutus-tab{" active" if t is a else ""}" href="/about/{t["slug"]}/"'
+                + (' aria-current="page"' if t is a else "") + f'>{esc(t["label"])}</a>'
+                for t in abouts)
+            if isinstance(site_c.get("contact"), dict) or "contact_sub" in ((site_c.get("aboutTabOrder") or {}).get("order") or []):
+                tabs += '<a class="aboutus-tab" href="/?page=about-us&amp;tab=contact">Contact</a>'
+            body = (crumbs_html([("SignBiz", "/"), ("About us", ""), (a["label"], "")])
+                    + f'<nav class="seo-subnav" aria-label="About us">{tabs}</nav>'
+                    + f'<div class="detail-card"><div class="entry-header-row"><div class="entry-title-block"><h1 class="entry-en">{esc(a["title"])}</h1></div></div>'
+                    + f'<div class="aboutus-content-view">{clean_html(a["body"], fix_link)}</div>'
+                    + open_btn(f"/?page=about-us&tab={a['slug']}") + "</div>")
+            write(path, page(look, f"{a['title']} | SignBiz",
+                             clip(html_text(a["body"]) or f"{a['title']} — SignBiz, business sign language from Gallaudet University."),
+                             path, body, [breadcrumb_ld([("SignBiz", "/"), (a["label"], path)])], active="aboutus"))
+            urls.append(path); extra_pages += 1
+
+        # Resources tabs (Webinars | News)
+        web = site_c.get("webinars") if isinstance(site_c.get("webinars"), dict) else {}
+        news = site_c.get("news") if isinstance(site_c.get("news"), dict) else {}
+        web_items = [it for it in web.get("items") or [] if isinstance(it, dict)]
+        news_items = [it for it in news.get("items") or [] if isinstance(it, dict) and safe_url(it.get("url")) and str(it.get("url")).startswith("http")]
+        res_tabs = [("webinars", "Webinars", bool(web_items)), ("news", str(news.get("title") or "News"), bool(news_items))]
+
+        def res_subnav(cur):
+            return ('<nav class="seo-subnav" aria-label="Resources">' + "".join(
+                f'<a class="aboutus-tab{" active" if k == cur else ""}" href="/resources/{k}/"' + (' aria-current="page"' if k == cur else "") + f'>{esc(lbl)}</a>'
+                for k, lbl, ok in res_tabs if ok) + "</nav>")
+
+        if web_items:
+            path = "/resources/webinars/"
+            cards, ld = [], []
+            for i, it in enumerate(web_items, 1):
+                title = str(it.get("title") or f"Webinar {i}").strip()
+                vid = str(it.get("video") or "").strip()
+                has_vid = bool(re.fullmatch(r"[A-Za-z0-9_-]{11}", vid))
+                reg = safe_url(it.get("register"))
+                reg = reg if reg and reg.startswith("http") else None
+                date = str(it.get("date") or "").strip()
+                desc = str(it.get("desc") or "").strip()
+                if has_vid:
+                    media = (f'<div class="res-media"><a class="res-thumb" href="https://www.youtube.com/watch?v={vid}" target="_blank" rel="noopener noreferrer" aria-label="Watch recording on YouTube: {esc(title)} (opens in a new tab)">'
+                             f'<img src="https://i.ytimg.com/vi/{vid}/hqdefault.jpg" alt="" loading="lazy"/><span class="res-play" aria-hidden="true"><i class="ti ti-player-play-filled"></i></span></a>'
+                             f'<span class="res-num">Webinar {i}</span></div>')
+                    pill = '<span class="res-pill rec"><i class="ti ti-circle-check" aria-hidden="true"></i> Recording available</span>'
+                else:
+                    media = (f'<div class="res-media"><div class="res-upcoming"><span class="res-num">Webinar {i}</span><i class="ti ti-calendar-event" aria-hidden="true"></i>'
+                             f'<div class="res-upcoming-big">Coming soon</div><div class="res-upcoming-small">{esc(date or "Date to be announced")}</div></div></div>')
+                    pill = '<span class="res-pill soon"><i class="ti ti-clock" aria-hidden="true"></i> Upcoming</span>'
+                acts = []
+                if has_vid:
+                    acts.append(f'<a class="res-link" href="https://www.youtube.com/watch?v={vid}" target="_blank" rel="noopener noreferrer"><i class="ti ti-brand-youtube" aria-hidden="true"></i> Watch on YouTube</a>')
+                elif reg:
+                    acts.append(f'<a class="res-link primary" href="{esc(reg)}" target="_blank" rel="noopener noreferrer"><i class="ti ti-video" aria-hidden="true"></i> Register on Zoom</a>')
+                cards.append(f'<article class="res-card">{media}<div class="res-body">{pill}<h3 class="res-title">{esc(title)}</h3>'
+                             + (f'<div class="res-meta"><i class="ti ti-calendar" aria-hidden="true"></i> {esc(date)}</div>' if date and has_vid else "")
+                             + (f'<div class="res-desc">{plain_html(desc)}</div>' if desc else "")
+                             + (f'<div class="res-actions">{"".join(acts)}</div>' if acts else "") + "</div></article>")
+                if has_vid:
+                    v = {"@context": "https://schema.org", "@type": "VideoObject", "name": title,
+                         "description": clip(re.sub(r"\s+", " ", desc), 300) or title,
+                         "thumbnailUrl": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+                         "embedUrl": f"https://www.youtube.com/embed/{vid}", "url": f"https://www.youtube.com/watch?v={vid}"}
+                    if iso_date(date):
+                        v["uploadDate"] = iso_date(date)
+                    ld.append(v)
+            done = sum(1 for it in web_items if re.fullmatch(r"[A-Za-z0-9_-]{11}", str(it.get("video") or "")))
+            h1 = str(web.get("title") or "").strip()
+            h1 = h1 if h1 and h1.lower() != "resources" else "Webinars"      # "Resources" alone says little in search results
+            series = str(web.get("seriesTitle") or "Webinar series").strip()
+            intro = str(web.get("body") or "").strip()
+            body = (crumbs_html([("SignBiz", "/"), ("Resources", ""), ("Webinars", "")]) + res_subnav("webinars")
+                    + f'<div class="detail-card"><div class="entry-header-row"><div class="entry-title-block"><h1 class="entry-en">{esc(h1)}</h1></div></div>'
+                    + (f'<div class="seo-intro">{plain_html(intro)}</div>' if intro else "")
+                    + f'<h2 class="seo-h2">{esc(series)}</h2>'
+                    + f'<p class="seo-count">{len(web_items)} webinar{"" if len(web_items) == 1 else "s"} · {done} recording{"" if done == 1 else "s"} available</p>'
+                    + f'<div class="res-grid">{"".join(cards)}</div>' + open_btn("/?page=resources&tab=webinars") + "</div>")
+            write(path, page(look, "Webinars — Business & Finance in ASL | SignBiz",
+                             clip((intro + " " if intro else "") + "Webinars: " + "; ".join(str(it.get("title") or "") for it in web_items)),
+                             path, body, [breadcrumb_ld([("SignBiz", "/"), ("Webinars", path)])] + ld,
+                             og_image=(ld[0]["thumbnailUrl"] if ld else None), active="resources"))
+            urls.append(path); extra_pages += 1
+
+        if news_items:
+            path = "/resources/news/"
+            cards = []
+            for it in news_items:
+                title = str(it.get("title") or it.get("url")).strip()
+                img = str(it.get("image") or "").strip()
+                src = None
+                m = re.match(r"(?i)^data:image/(png|jpe?g|gif|webp);base64,([A-Za-z0-9+/=\s]+)$", img)
+                if m:
+                    try:
+                        raw = base64.b64decode(m.group(2))
+                        ext = {"jpeg": "jpg"}.get(m.group(1).lower(), m.group(1).lower())
+                        fn = f"{hashlib.sha256(raw).hexdigest()[:12]}.{ext}"
+                        fp = os.path.join(out, "resources", "news", fn)
+                        os.makedirs(os.path.dirname(fp), exist_ok=True)
+                        open(fp, "wb").write(raw)
+                        src = f"/resources/news/{fn}"
+                    except Exception:
+                        src = None
+                elif img.startswith("https://"):
+                    src = img
+                source = str(it.get("source") or "").strip()
+                dl = nice_date(it.get("date"))
+                fb = f'<div class="news-img-fallback"{" style=\"display:none;\"" if src else ""}><i class="ti ti-news" aria-hidden="true"></i>{esc(source)}</div>'
+                imgh = (f'<img src="{esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer"{" class=\"contain\"" if it.get("fit") == "contain" else ""}'
+                        ' onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';"/>' if src else "") + fb
+                meta = "".join(x for x in (f'<span class="news-source">{esc(source)}</span>' if source else "",
+                                           "<span>·</span>" if source and dl else "", f"<span>{esc(dl)}</span>" if dl else ""))
+                cards.append(f'<a class="news-card" href="{esc(it["url"])}" target="_blank" rel="noopener noreferrer">'
+                             f'<div class="news-img">{imgh}</div><div class="news-body"><div class="news-meta">{meta}</div>'
+                             f'<h2 class="news-title">{esc(title)}</h2>'
+                             + (f'<p class="news-desc">{esc(it.get("desc"))}</p>' if str(it.get("desc") or "").strip() else "")
+                             + '<span class="news-read">Read more <i class="ti ti-arrow-up-right" aria-hidden="true"></i><span class="sr-only"> (opens in a new tab)</span></span></div></a>')
+            h1 = str(news.get("title") or "News").strip()
+            intro = str(news.get("body") or "").strip()
+            body = (crumbs_html([("SignBiz", "/"), ("Resources", ""), (h1, "")]) + res_subnav("news")
+                    + f'<div class="detail-card"><div class="entry-header-row"><div class="entry-title-block"><h1 class="entry-en">{esc(h1)}</h1></div></div>'
+                    + (f'<div class="seo-intro">{plain_html(intro)}</div>' if intro else "")
+                    + f'<div class="news-grid">{"".join(cards)}</div>' + open_btn("/?page=resources&tab=news") + "</div>")
+            write(path, page(look, f"{h1} — Deaf business & finance news | SignBiz",
+                             clip((intro + " " if intro else "") + "; ".join(str(it.get("title") or "") for it in news_items)),
+                             path, body, [breadcrumb_ld([("SignBiz", "/"), (h1, path)])], active="resources"))
+            urls.append(path); extra_pages += 1
+
+        # Lesson pages: /lessons/ and /lessons/<book>/<chapter>/
+        for lf in lfs[:1]:          # the first category shown in the menu (Financial Literacy Lessons)
+            if not lf["groups"]:
+                continue
+            cf = lf["cf"]
+            fkey = "cf_" + str(cf.get("id"))
+            name = str(cf.get("name") or "Lessons").strip()
+            index_sections, used_paths = [], set()
+            for book, opts in lf["groups"]:
+                bslug = "other" if book["id"] == "other" else (url_slug(book.get("title")) or book["id"])
+                links = []
+                for o in opts:
+                    val = str(o["value"]).strip()
+                    members = sorted({base_by_id[w["id"]] for w in words if val in (w.get(fkey) or [])}, key=lambda b: nice(b).upper())
+                    lessons = []
+                    for l in o.get("lessons") or []:
+                        if not isinstance(l, dict) or not str(l.get("title") or "").strip():
+                            continue
+                        pu, su = safe_url(l.get("packetUrl")), safe_url(l.get("slidesUrl"))
+                        pu = pu if pu and pu.startswith("http") else None
+                        su = su if su and su.startswith("http") else None
+                        if pu or su:
+                            lessons.append((str(l["title"]).strip(), pu, su))
+                    ppt = safe_url(o.get("pptUrl")) if not lessons else None
+                    ppt = ppt if ppt and ppt.startswith("http") else None
+                    if not members and not lessons and not ppt:
+                        continue
+                    cslug = url_slug(val) or o.get("id")
+                    path = f"/lessons/{bslug}/{cslug}/"
+                    while path in used_paths:
+                        cslug += "-2"; path = f"/lessons/{bslug}/{cslug}/"
+                    used_paths.add(path)
+                    btitle = str(book.get("title") or "").strip()
+                    mats = ""
+                    if lessons or ppt:
+                        mats = '<h2 class="seo-h2">Lesson materials</h2><ul class="seo-lessons">' + "".join(
+                            f'<li><strong>{esc(t)}</strong><div class="seo-lesson-links">'
+                            + (f'<a class="res-link" href="{esc(pu)}" target="_blank" rel="noopener noreferrer"><i class="ti ti-file-text" aria-hidden="true"></i> Student Activity Packet<span class="sr-only"> (opens in a new tab)</span></a>' if pu else "")
+                            + (f'<a class="res-link" href="{esc(su)}" target="_blank" rel="noopener noreferrer"><i class="ti ti-presentation" aria-hidden="true"></i> Google Slides<span class="sr-only"> (opens in a new tab)</span></a>' if su else "")
+                            + "</div></li>" for t, pu, su in lessons) + (
+                            f'<li><a class="res-link" href="{esc(ppt)}" target="_blank" rel="noopener noreferrer"><i class="ti ti-presentation" aria-hidden="true"></i> Lesson slides<span class="sr-only"> (opens in a new tab)</span></a></li>' if ppt else "") + "</ul>"
+                    signs_h = ""
+                    if members:
+                        signs_h = (f'<h2 class="seo-h2">Signs in this chapter</h2><p class="seo-count">{len(members)} sign{"" if len(members) == 1 else "s"} in American Sign Language</p>'
+                                   '<div class="entry-related-list">' + "".join(f'<a class="entry-related-chip" href="/sign/{slug_of[m]}/">{esc(nice(m))}</a>' for m in members) + "</div>")
+                    h1 = val + (f" — {btitle}" if btitle and book["id"] != "other" else "")
+                    open_url = "/?page=" + lf["slug"] + "&book=" + bslug + "&chapter=" + url_slug(val)
+                    body = (crumbs_html([("SignBiz", "/"), (name, "/lessons/"), (val, "")])
+                            + f'<div class="detail-card"><div class="entry-header-row"><div class="entry-title-block"><h1 class="entry-en">{esc(val)}</h1>'
+                            + (f'<p class="seo-count">{esc(btitle)}</p>' if btitle and book["id"] != "other" else "") + "</div></div>"
+                            + f'<p class="seo-intro">{esc(name)}: ASL signs for {esc(val)}' + (f" of {esc(btitle)}" if btitle and book["id"] != "other" else "")
+                            + ", with video. From SignBiz, Gallaudet University.</p>"
+                            + mats + signs_h + open_btn(open_url) + "</div>")
+                    desc = clip(f"{name} — {h1}: " + (f"{len(members)} ASL signs with video: " + ", ".join(nice(m) for m in members[:8]) + "…" if members else "lesson materials in ASL."))
+                    author = btitle.split(",")[0].strip() if btitle and book["id"] != "other" else ""
+                    write(path, page(look, f"{val} – {name}" + (f" ({author})" if author and len(author) < 30 else "") + " | SignBiz", desc, path, body,
+                                     [breadcrumb_ld([("SignBiz", "/"), (name, "/lessons/"), (val, path)])], active="topics:" + str(cf.get("id"))))
+                    urls.append(path); extra_pages += 1
+                    links.append(f'<li><a href="{path}">{esc(val)}<span>'
+                                 + ", ".join(x for x in ((f"{len(members)} sign{'' if len(members) == 1 else 's'}" if members else ""),
+                                                         (f"{len(lessons)} lesson{'' if len(lessons) == 1 else 's'}" if lessons else ("slides" if ppt else ""))) if x)
+                                 + "</span></a></li>")
+                if links:
+                    cover = safe_url(book.get("cover"))
+                    cover = cover if cover and (cover.startswith("https://") or (cover.startswith("/images/") and os.path.exists(os.path.join(os.path.dirname(index_html or ""), cover.lstrip("/"))))) else None
+                    index_sections.append('<section class="seo-book">' + (f'<img src="{esc(cover)}" alt="" loading="lazy"/>' if cover else "")
+                                          + f'<div style="flex:1;min-width:0"><h2 class="seo-h2">{esc(book.get("title") or "Other")}</h2>'
+                                          + f'<ul class="seo-chapters">{"".join(links)}</ul></div></section>')
+            if index_sections:
+                hero = str(cf.get("heroTitle") or name).strip()
+                hero_body = str(cf.get("heroBody") or "").strip()
+                body = (crumbs_html([("SignBiz", "/"), (name, "")])
+                        + f'<div class="detail-card"><div class="entry-header-row"><div class="entry-title-block"><h1 class="entry-en">{esc(hero)}</h1></div></div>'
+                        + (f'<div class="seo-intro">{plain_html(hero_body)}</div>' if hero_body else "")
+                        + "".join(index_sections) + open_btn("/?page=" + lf["slug"]) + "</div>")
+                write("/lessons/", page(look, f"{name} — ASL Signs by Chapter | SignBiz",
+                                        clip((hero_body + " " if hero_body else "") + f"{name}: business and finance ASL signs grouped by textbook chapter, with lesson materials."),
+                                        "/lessons/", body, [breadcrumb_ld([("SignBiz", "/"), (name, "/lessons/")])], active="topics:" + str(cf.get("id"))))
+                urls.append("/lessons/"); extra_pages += 1
+
+
     # ── 404 page ──
     nf = ('<div class="detail-card"><div class="entry-header-row"><div class="entry-title-block">'
           '<h1 class="entry-en">Page not found</h1></div></div>'
@@ -692,7 +1195,7 @@ def main(signs_path, out, index_html=None, senses_path=None, old_slug_ids=None):
     write("/sitemap.xml", "\n".join(sm) + "\n")
     write("/robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n")
     print(f"{len(words)} public signs -> {len(groups)} word pages + {variant_pages} meaning pages, "
-          f"{len(cat_slug)} topic pages, {moved} moved-word pages, {len(urls)} URLs in sitemap" + ("" if look else " (no index.html: look files not written)"))
+          f"{len(cat_slug)} topic pages, {extra_pages} about/resources/lesson pages, {moved} moved-word pages, {len(urls)} URLs in sitemap" + ("" if look else " (no index.html: look files not written)"))
 
 
 # ───────────────────────── automatic update (GitHub Actions) ─────────────────────────
@@ -777,6 +1280,34 @@ def fetch_nav():
     return nav or list(DEFAULT_NAV)
 
 
+EXTRA_PARTS = ("about", "resources", "lessons")
+
+
+def _json_field(doc):
+    v = _val(doc.get("json"))
+    if not v:
+        return {}
+    try:
+        return json.loads(v)
+    except ValueError:
+        return json.loads(gzip.decompress(base64.b64decode(v)).decode("utf-8"))
+
+
+def fetch_extra():
+    """About us / Resources / lesson content (publicSnapshot/site and /lists). None if it can't be read:
+    then the pages already on the site are left as they are."""
+    try:
+        site, lists = _get_doc("site"), _get_doc("lists")
+        if _val(site.get("tooBig")) or _val(lists.get("tooBig")):
+            print("About/Resources/lessons: content too big to read here — existing pages kept."); return None
+        s, l = _json_field(site), _json_field(lists)
+        if not isinstance(s, dict) or not isinstance(l, dict) or not s:
+            print("About/Resources/lessons: no content — existing pages kept."); return None
+        return {"site": s, "lists": l}
+    except Exception as e:
+        print("About/Resources/lessons: could not read the content, existing pages kept:", e); return None
+
+
 def _sha(p):
     return hashlib.sha256(open(p, "rb").read()).hexdigest()
 
@@ -796,7 +1327,28 @@ def update_site(site):
         old_slug_ids = json.load(open(hist, encoding="utf-8")) if os.path.exists(hist) else {}
     except Exception as e:
         print("Could not read the list of old word addresses, starting a new one:", e); old_slug_ids = {}
-    main(sj, out, os.path.join(site, "index.html"), old_slug_ids=old_slug_ids)
+    extra = fetch_extra()
+    keep_links, keep_urls = [], []
+    if not extra:
+        # Content could not be read this time: keep the footer links and sitemap entries of the
+        # About/Resources/lesson pages already on the site, so nothing else changes.
+        try:
+            m = re.search(r'<p class="site-footer-line seo-footer-links">(.*?)</p>', open(os.path.join(site, "signs", "index.html"), encoding="utf-8").read())
+            for u, t in re.findall(r'<a href="([^"]+)">([^<]*)</a>', m.group(1) if m else ""):
+                if os.path.exists(os.path.join(site, u.strip("/"), "index.html")):
+                    keep_links.append((html.unescape(t), html.unescape(u)))
+        except OSError:
+            pass
+        sp0 = os.path.join(site, "sitemap.xml")
+        if os.path.exists(sp0):
+            keep_urls = [m.group(0) for m in re.finditer(r"  <url><loc>" + re.escape(SITE) + r"/(?:about|resources|lessons)/[^<]*</loc><lastmod>[^<]+</lastmod></url>", open(sp0, encoding="utf-8").read())]
+    main(sj, out, os.path.join(site, "index.html"), old_slug_ids=old_slug_ids, extra=extra, keep_footer_links=keep_links)
+    if keep_urls:
+        smp = os.path.join(out, "sitemap.xml")
+        sm_new = open(smp, encoding="utf-8").read().replace("</urlset>", "\n".join(keep_urls) + "\n</urlset>")
+        open(smp, "w", encoding="utf-8").write(sm_new)
+    parts = SEO_PARTS + (EXTRA_PARTS if extra else ())
+    removable = REMOVABLE + (EXTRA_PARTS if extra else ())
 
     def files_under(base, parts):
         r = set()
@@ -806,7 +1358,7 @@ def update_site(site):
                     r.add(os.path.relpath(os.path.join(root, f), base).replace(os.sep, "/"))
         return r
 
-    new_files, old_files = files_under(out, SEO_PARTS), files_under(site, REMOVABLE)
+    new_files, old_files = files_under(out, parts), files_under(site, removable)
     old_words = sum(1 for f in old_files if f.startswith("sign/") and f.count("/") == 2)
     new_words = sum(1 for f in new_files if f.startswith("sign/") and f.count("/") == 2)
     if old_words and new_words < old_words * 0.5:
@@ -821,7 +1373,7 @@ def update_site(site):
     removed = sorted(old_files - new_files)
     for rel in removed:
         os.remove(os.path.join(site, rel))
-    for part in REMOVABLE:
+    for part in removable:
         for root, dirs, fs in os.walk(os.path.join(site, part), topdown=False):
             if not os.listdir(root): os.rmdir(root)
 
