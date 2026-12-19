@@ -1446,6 +1446,9 @@ window.loginEmail_pw=async function(){
 };
 window.loginGoogle=async function(){ try{ await signInWithPopup(auth,gp); }catch(ex){ showToast('Google error: '+ex.message); } };
 window.cancelLogin=function(){ showPage('dict'); };
+// "Staff login" in the footer: open the sign-in page and put the cursor in the Email box
+// (otherwise keyboard focus would stay down in the footer, off screen).
+window.openStaffLogin=function(){ showPage('login'); setTimeout(()=>document.getElementById('loginEmail')?.focus(),60); };
 window.doLogout=async function(){ await signOut(auth); isAdmin=false; showToast('Signed out'); };
 
 // Manual escape hatch for Main Admin — normally the snapshot rebuilds
@@ -1546,7 +1549,7 @@ onAuthStateChanged(auth, async user=>{
     showToast('Your email address is not verified yet — verify it to use admin or researcher features.');
   }
   const uEl=document.getElementById('headerUser'), aBtn=document.getElementById('adminNavBtn'),
-        lBtn=document.getElementById('loginNavBtn'), oBtn=document.getElementById('logoutBtn'),
+        lBtn=document.getElementById('footerLoginLine'), oBtn=document.getElementById('logoutBtn'),   // Staff login: in the footer
         rBtn=document.getElementById('rebuildSnapshotBtn');
   if(user){
     const roleBadge = isMainAdmin ? `<span style="font-size:10px;padding:2px 7px;border-radius:20px;background:rgba(255,255,255,0.25);color:white;font-weight:600;">Main Admin</span>`
@@ -1557,10 +1560,10 @@ onAuthStateChanged(auth, async user=>{
     uEl.innerHTML=(user.photoURL?`<img src="${esc(user.photoURL)}"/>`:`<i class="ti ti-user-circle"></i>`)+`<span>${esc(user.displayName||user.email)}</span>${roleBadge}`;
     aBtn.style.display=isAdmin?'flex':'none';
     if(rBtn) rBtn.style.display=isMainAdmin?'flex':'none';
-    lBtn.style.display='none'; oBtn.style.display='flex';
+    if(lBtn) lBtn.style.display='none'; oBtn.style.display='flex';
     if(document.getElementById('pageLogin').classList.contains('active')) showPage('dict');
   } else {
-    uEl.style.display='none'; aBtn.style.display='none'; lBtn.style.display='flex'; oBtn.style.display='none';
+    uEl.style.display='none'; aBtn.style.display='none'; if(lBtn) lBtn.style.display=''; oBtn.style.display='none';
     if(rBtn) rBtn.style.display='none';
     if(document.getElementById('pageAdmin').classList.contains('active')) showPage('dict');
   }
@@ -4438,18 +4441,24 @@ document.addEventListener('keydown',e=>{ if(e.key==='Tab') document.documentElem
 // and only as a last resort the phone-style ☰ menu.
 (function(){
   const root=document.documentElement; let raf=0;
-  const STAGES=['hdr-search-pop','hdr-no-galla','hdr-snug','hdr-tight','hdr-compact'];
+  const STAGES=['hdr-search-pop','hdr-snug','hdr-no-galla','hdr-tight','hdr-compact'];   // lightest change first
   function fitHeader(){
     const h=document.getElementById('mainHeader'); if(!h) return;
     // Too wide: something runs past the header's side padding. Too tall: menu words wrap onto
     // three lines (the normal header is about 66px high), which looks crowded.
-    const tooWide=()=>{ if(h.scrollWidth>h.clientWidth+1) return true; const hr=h.getBoundingClientRect(), pad=parseFloat(getComputedStyle(h).paddingRight)||0;
+    // Menu words broken onto two lines ("Resources" / "▾") also count, but only for the light
+    // steps (search icon, hide Gallaudet logo, tighter spacing) — never as a reason for icon-only
+    // buttons or the ☰ menu.
+    const wraps=()=>[...h.querySelectorAll('.header-nav:not(.mobile-open) > .nav-item')].some(el=>{
+      if(!el.offsetParent) return false; const r=document.createRange(); r.selectNodeContents(el);
+      const tops=[...r.getClientRects()].filter(x=>x.width>0).map(x=>Math.round(x.top)); return tops.length>1 && Math.max(...tops)-Math.min(...tops)>4; });
+    const tooWide=(checkWrap)=>{ if(h.scrollWidth>h.clientWidth+1) return true; const hr=h.getBoundingClientRect(), pad=parseFloat(getComputedStyle(h).paddingRight)||0;
       if([...h.children].some(c=>c.offsetParent!==null && getComputedStyle(c).position!=='fixed' && c.getBoundingClientRect().right>hr.right-pad+1)) return true;
-      return window.innerWidth>768 && hr.height>72; };
+      return window.innerWidth>768 && (hr.height>72 || (checkWrap && wraps())); };
     root.classList.remove(...STAGES);
     if(h.style.display!=='none'){
       if(window.innerWidth<=768){ if(tooWide()) root.classList.add('hdr-tight'); }
-      else for(const c of STAGES){ if(!tooWide()) break; root.classList.add(c); }
+      else for(const c of STAGES){ if(!tooWide(c==='hdr-search-pop'||c==='hdr-no-galla'||c==='hdr-snug')) break; root.classList.add(c); }
     }
     if(!root.classList.contains('hdr-search-pop')) window.closeSearchPop?.(false);
     if(window.innerWidth>768 && !root.classList.contains('hdr-compact')){ const nav=document.getElementById('headerNav'); if(nav && nav.classList.contains('mobile-open')) window.closeMobileMenu?.(); }
