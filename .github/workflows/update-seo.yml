@@ -1,9 +1,3 @@
-# SignBiz — keep the Google (SEO) pages up to date automatically.
-# Every day it reads the dictionary from Firebase, rebuilds /sign/…, /topic/…,
-# /signs/, /seo-assets/ and sitemap.xml, and saves only what changed.
-# Saving triggers GitHub Pages' normal "pages build and deployment", which
-# publishes the site. index.html and everything else are never touched.
-# Run it by hand any time: Actions → "Update SEO pages" → Run workflow.
 name: Update SEO pages
 
 on:
@@ -40,6 +34,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A "$SITE_DIR/sign" "$SITE_DIR/topic" "$SITE_DIR/signs" "$SITE_DIR/seo-assets" "$SITE_DIR/sitemap.xml" "$SITE_DIR/robots.txt" "$SITE_DIR/404.html"
+          # About us / Resources / lesson pages (only the folders that exist or existed)
+          for p in about resources lessons; do
+            if [ -e "$SITE_DIR/$p" ] || [ -n "$(git ls-files "$SITE_DIR/$p")" ]; then git add -A "$SITE_DIR/$p"; fi
+          done
           git commit -m "Update SEO pages $(date -u +%Y-%m-%d)"
           git pull --rebase
           git push
