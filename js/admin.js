@@ -4604,7 +4604,9 @@ window.confirmDelete=async function(){
 };
 /* ══ ADMIN TABS ══ */
 window.switchAdminTab=async function(tab){
-  ['signs','options','handshapes','feedback','review','contacts','elan','related'].forEach(t=>{
+  const swapTab=document.getElementById('atSwap'); if(swapTab) swapTab.style.display=$.isMainAdmin?'':'none';
+  if(tab==='swap' && !$.isMainAdmin) tab='signs';
+  ['signs','options','handshapes','feedback','review','contacts','elan','related','swap'].forEach(t=>{
     const k=t.charAt(0).toUpperCase()+t.slice(1);
     const atEl=document.getElementById('at'+k); if(atEl){ atEl.classList.toggle('active',t===tab); atEl.setAttribute('aria-selected',String(t===tab)); }
     document.getElementById('ap'+k)?.classList.toggle('active',t===tab);
@@ -4627,6 +4629,7 @@ window.switchAdminTab=async function(tab){
   }
   if(tab==='contacts')  { renderContactsAdmin().then(markContactsSeen); }
   if(tab==='related')   renderRelatedAdmin();
+  if(tab==='swap')      renderSwapTab();
 };
 /* ══ RELATED SIGNS — admin review (see ALIASES & RELATED SIGNS near the top) ══ */
 function refreshRelatedBadge(){
@@ -5475,6 +5478,384 @@ window.deleteContactMsg=async function(id){
   }catch(err){ console.error(err); showToast('⚠ Could not delete.'); }
   finally{ showSaving(false); }
 };
+
+/* ══════════════════════════════════════
+   VIDEO SWAP — Main Admin only
+   Replaces old videos with new ones from video_swap.csv (made by
+   make_video_swap_list.py). Every swap is kept for good in the videoSwaps
+   collection (old ID ↔ new ID), so any video can be switched back later.
+   - "auto" rows can be applied together; words with more than one sign
+     (ACCIDENT, ACCIDENT 2 …) or with several videos in that field must be
+     applied one by one after looking at both videos.
+   - Before writing, each sign is read again from Firestore and the video on
+     the site must still be the old one (or it is skipped).
+   - Looks good only changes the record (it leaves the Checking list);
+     Switch back puts the old ID back. Records are never deleted (rules).
+   - Old YouTube videos must NOT be deleted, or switching back cannot work.
+══════════════════════════════════════ */
+const SWAP_FIELDS={vid_how:'How to Sign',vid_concept:'Concept',vid_example:'Example'};
+const SWAP_STATUS={checking:'Checking',ok:'Looks good',reverted:'Switched back'};
+const SWAP_PAGE_SIZE=20;
+let swapRecords=null, swapImport=null, swapFilter='checking', swapPage=1, swapSearch='', swapBusy=false;
+
+function swapParseCsv(text){
+  text=String(text||'').replace(/^\uFEFF/,'');
+  const rows=[]; let row=[], cur='', q=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(q){ if(ch==='"'){ if(text[i+1]==='"'){ cur+='"'; i++; } else q=false; } else cur+=ch; }
+    else if(ch==='"') q=true;
+    else if(ch===','){ row.push(cur); cur=''; }
+    else if(ch==='\n'||ch==='\r'){ if(ch==='\r'&&text[i+1]==='\n') i++; row.push(cur); rows.push(row); row=[]; cur=''; }
+    else cur+=ch;
+  }
+  if(cur!==''||row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(r=>r.some(c=>String(c).trim()!==''));
+}
+function swapFieldList(w, field){ const v=w&&w[field]; return Array.isArray(v)?v.slice():(v?[v]:[]); }
+function swapEntryId(e){ return String(typeof e==='string'?e:((e&&e.id)||'')).trim(); }
+function swapWithId(e,id){ return typeof e==='string'?id:{...e,id}; }
+// slot = 1-based position among the entries that have a video ID (same as the export / vidArr)
+function swapSlotIndex(list, slot){ const idx=list.map((e,i)=>swapEntryId(e)?i:-1).filter(i=>i>=0); return idx[slot-1]??-1; }
+function swapRecordId(r){ return `${r.newId}_${r.signId}_${r.field}_${r.slot}`; }
+function swapWhen(ts){ return ts?new Date(ts).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):''; }
+function swapMe(){ return $.currentUser?.email||''; }
+async function swapPlayable(id){
+  try{
+    const r=await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent('https://www.youtube.com/watch?v='+id)}&format=json`);
+    if(r.ok) return 'ok';
+    if(r.status===401||r.status===403) return 'private';
+    if(r.status===400||r.status===404) return 'missing';
+    return 'unknown';
+  }catch(e){ return 'unknown'; }
+}
+async function swapLoadRecords(force){
+  if(swapRecords && !force) return swapRecords;
+  const snap=await getDocs(collection(db,'videoSwaps'));
+  swapRecords=snap.docs.map(d=>({id:d.id,...d.data()}));
+  return swapRecords;
+}
+function swapStatusMsg(html, kind){
+  const el=document.getElementById('swapImportStatus'); if(!el) return;
+  el.style.display=html?'':'none';
+  el.className='swap-status'+(kind?' swap-status-'+kind:'');
+  el.innerHTML=html||'';
+}
+window.handleSwapFileSelected=async function(){
+  const input=document.getElementById('swapFileInput');
+  const file=input?.files?.[0]; if(!file) return;
+  input.value='';
+  if(swapBusy) return;
+  swapBusy=true;
+  try{
+    const rows=swapParseCsv(await file.text());
+    const head=(rows.shift()||[]).map(h=>String(h).trim());
+    const need=['docId','field','slot','old_id','new_id'];
+    const miss=need.filter(k=>!head.includes(k));
+    if(miss.length){ swapImport=null; renderSwapImport(); swapStatusMsg(`This file is missing column(s): <strong>${esc(miss.join(', '))}</strong>. Use the video_swap.csv made by make_video_swap_list.py.`,'bad'); return; }
+    const col=k=>head.indexOf(k);
+    const get=(r,k)=>col(k)>=0?String(r[col(k)]??'').trim():'';
+    if($.dataLoadedPromise) await $.dataLoadedPromise;
+    // Read each sign fresh from the database (the list in memory can be older than the site,
+    // and only the database copy shows staff edits still waiting in Pending Review).
+    const ids=[...new Set(rows.map(r=>get(r,'docId')).filter(id=>/^[A-Za-z0-9_-]{1,200}$/.test(id)))];
+    const fresh=new Map(); let nRead=0;
+    const reader=async()=>{ while(ids.length){ const id=ids.shift(); const sn=await getDoc(doc(db,'signs',id));
+      fresh.set(id, sn.exists()?{id,...sn.data()}:null); nRead++;
+      if(nRead%20===0) swapStatusMsg(`Reading signs from the site… ${nRead}`); } };
+    swapStatusMsg('Reading signs from the site…');
+    await Promise.all(Array.from({length:8},reader));
+    swapStatusMsg('Checking the list against the site…');
+    const groups=new Map(); for(const w of $.WORDS){ const k=meaningKey(w); groups.set(k,(groups.get(k)||0)+1); }
+    const seen=new Set(), out=[];
+    for(const r of rows){
+      const it={docId:get(r,'docId'), word:get(r,'word'), field:get(r,'field')||'vid_how', slot:parseInt(get(r,'slot'),10)||1,
+        oldId:get(r,'old_id'), newId:get(r,'new_id'), csvCheck:get(r,'check'), clip:get(r,'clip'),
+        background:get(r,'background'), note:get(r,'clip_note'), state:'ready', why:'', manual:[]};
+      const bad=why=>{ it.state='bad'; it.why=why; };
+      const w=fresh.get(it.docId)||null;
+      if(w) it.word=w.en||it.word;
+      const key=`${it.docId}|${it.field}|${it.slot}`;
+      if(!it.docId) bad('No sign ID (docId) in this row');
+      else if(!SWAP_FIELDS[it.field]) bad(`Unknown video field “${it.field}”`);
+      else if(!YT_ID_RE.test(it.oldId)||!YT_ID_RE.test(it.newId)) bad('A video ID in this row is not a valid YouTube ID');
+      else if(it.oldId===it.newId) bad('Old and new video are the same');
+      else if(seen.has(key)) bad('This video appears twice in the file');
+      else if(!w) bad('Sign not found on the site (deleted?)');
+      else if(w._pendingReviewId) bad('This sign has a staff edit waiting in Pending Review — approve or reject it first, then import again');
+      else{
+        const list=swapFieldList(w,it.field), idx=swapSlotIndex(list,it.slot);
+        const cur=idx>=0?swapEntryId(list[idx]):'';
+        if(idx<0) bad(`This sign has no ${SWAP_FIELDS[it.field]} video #${it.slot}`);
+        else if(cur===it.newId){ it.state='done'; it.why='Already using the new video'; }
+        else if(cur!==it.oldId) bad(`The video on the site has changed since the list was made (site has ${cur}, list says ${it.oldId})`);
+        else{
+          const nMeanings=groups.get(meaningKey(w))||1, nVids=list.filter(e=>swapEntryId(e)).length;
+          if(nMeanings>1) it.manual.push(`this word has ${nMeanings} signs (meanings)`);
+          if(nVids>1) it.manual.push(`this sign has ${nVids} ${SWAP_FIELDS[it.field]} videos`);
+          if(!it.manual.length && it.csvCheck==='manual') it.manual.push('marked for a manual check in the list');
+          if(it.manual.length) it.state='manual';
+        }
+      }
+      seen.add(key);
+      out.push(it);
+    }
+    // Is each new video playable for visitors? (private / deleted videos would show an error on the site)
+    const toCheck=out.filter(it=>it.state==='ready'||it.state==='manual');
+    let done=0;
+    const queue=toCheck.slice();
+    const worker=async()=>{ while(queue.length){ const it=queue.shift(); const p=await swapPlayable(it.newId);
+      if(p==='private'){ it.state='bad'; it.why='The new video is Private on YouTube — set it to Unlisted (or Public), then import again'; }
+      else if(p==='missing'){ it.state='bad'; it.why='The new video was not found on YouTube'; }
+      else if(p==='unknown') it.unchecked=true;
+      done++; if(done%10===0||done===toCheck.length) swapStatusMsg(`Checking new videos on YouTube… ${done} / ${toCheck.length}`); } };
+    await Promise.all(Array.from({length:6},worker));
+    swapImport={fileName:file.name, rows:out};
+    swapStatusMsg('');
+    renderSwapImport();
+  }catch(err){ console.error(err); swapStatusMsg('Could not read this file: '+esc(err?.message||err),'bad'); }
+  finally{ swapBusy=false; }
+};
+function swapThumb(id, cellId, label){
+  const yt=safeYtId(id);
+  return `<button type="button" class="rv-vid-thumb swap-thumb" id="${cellId}" aria-label="${esc(label)}" onclick="loadReviewVideo(${jsStr(cellId)},${jsStr(yt)})">
+    <img src="https://i.ytimg.com/vi/${yt}/hqdefault.jpg" loading="lazy" alt=""/>
+    <span class="rv-vid-play" aria-hidden="true"><i class="ti ti-player-play-filled"></i></span></button>
+    <div class="swap-vid-id">${esc(yt)}</div>`;
+}
+function swapPair(it, key){
+  const w=esc(it.word||it.signId||it.docId);
+  return `<div class="swap-vids">
+    <div class="swap-vid"><div class="swap-vid-cap">Old video</div>${swapThumb(it.oldId,'swOld_'+key,'Play old video: '+(it.word||''))}</div>
+    <div class="swap-vid"><div class="swap-vid-cap">New video${it.background&&!/^(navy|深藍)$/i.test(it.background)?` <span class="swap-badge">${esc(it.background)} background</span>`:''}</div>${swapThumb(it.newId,'swNew_'+key,'Play new video: '+(it.word||''))}</div>
+  </div>`;
+}
+function renderSwapImport(){
+  const box=document.getElementById('swapImportResult'); if(!box) return;
+  if(!swapImport){ box.innerHTML=''; return; }
+  const R=swapImport.rows, by=s=>R.filter(r=>r.state===s);
+  const ready=by('ready'), manual=by('manual'), done=by('done'), bad=by('bad');
+  const unchecked=[...ready,...manual].filter(r=>r.unchecked).length;
+  const slotTxt=r=>`${SWAP_FIELDS[r.field]||esc(r.field)} #${r.slot}`;
+  let h=`<div class="swap-summary" role="status">
+    <div><strong>${esc(swapImport.fileName)}</strong> — ${R.length} row(s)</div>
+    <ul>
+      <li><strong>${ready.length}</strong> ready to swap</li>
+      <li><strong>${manual.length}</strong> to check one by one (word with more than one sign, or several videos)</li>
+      ${done.length?`<li>${done.length} already using the new video</li>`:''}
+      ${bad.length?`<li class="swap-bad-txt"><strong>${bad.length}</strong> can’t be swapped (see below)</li>`:''}
+    </ul>
+    ${unchecked?`<p class="swap-note">${unchecked} new video(s) could not be checked on YouTube (no connection). Look at them in the Checking list after swapping.</p>`:''}
+  </div>`;
+  if(ready.length){
+    h+=`<div class="swap-block"><button class="btn btn-primary" onclick="applySwapReady()"><i class="ti ti-switch-horizontal"></i> Swap ${ready.length} video(s)</button>
+      <details class="swap-details"><summary>Show the ${ready.length} video(s)</summary><div class="swap-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table class="admin-table swap-table"><thead><tr><th scope="col">Word</th><th scope="col">Video</th><th scope="col">Old → New</th></tr></thead><tbody>
+      ${ready.map(r=>`<tr><td>${esc(r.word)}</td><td>${slotTxt(r)}</td><td><code>${esc(r.oldId)}</code> → <code>${esc(r.newId)}</code></td></tr>`).join('')}
+      </tbody></table></div></details></div>`;
+  }
+  if(manual.length){
+    h+=`<h3 class="swap-h">Check one by one (${manual.length})</h3><p class="swap-note">Watch both videos, then swap only if the new video is the same sign.</p>`;
+    h+=manual.map((r,i)=>{ const k='m'+R.indexOf(r); return `<div class="swap-item">
+      <div class="swap-item-head"><strong>${esc(r.word)}</strong> <span class="swap-muted">${slotTxt(r)}</span></div>
+      <p class="swap-why"><i class="ti ti-alert-triangle" aria-hidden="true"></i> ${esc(r.manual.join('; '))}</p>
+      ${swapPair(r,k)}
+      <div class="swap-actions"><button class="btn btn-primary" onclick="applySwapOne(${R.indexOf(r)})"><i class="ti ti-switch-horizontal"></i> Swap this video</button>
+      <button class="btn" onclick="skipSwapOne(${R.indexOf(r)})">Skip</button></div></div>`; }).join('');
+  }
+  if(bad.length){
+    h+=`<details class="swap-details" open><summary class="swap-bad-txt">Can’t be swapped (${bad.length})</summary><div class="swap-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table class="admin-table swap-table"><thead><tr><th scope="col">Word</th><th scope="col">Video</th><th scope="col">Why</th></tr></thead><tbody>
+      ${bad.map(r=>`<tr><td>${esc(r.word||r.docId)}</td><td>${SWAP_FIELDS[r.field]?slotTxt(r):esc(r.field)}</td><td>${esc(r.why)}</td></tr>`).join('')}
+      </tbody></table></div></details>`;
+  }
+  box.innerHTML=h;
+}
+// Writes the swaps: re-reads every sign first, swaps only if the site still has the old video.
+async function swapApplyRows(rows){
+  const now=Date.now(), me=swapMe();
+  await swapLoadRecords();
+  const bySign=new Map(); rows.forEach(r=>{ if(!bySign.has(r.docId)) bySign.set(r.docId,[]); bySign.get(r.docId).push(r); });
+  const writes=[], changed=[], failed=[];
+  for(const [signId,list] of bySign){
+    const snap=await getDoc(doc(db,'signs',signId));
+    if(!snap.exists()){ list.forEach(r=>{ r.state='bad'; r.why='Sign not found on the site (deleted?)'; failed.push(r); }); continue; }
+    const data=snap.data();
+    if(data._pendingReviewId){ list.forEach(r=>{ r.state='bad'; r.why='This sign has a staff edit waiting in Pending Review'; failed.push(r); }); continue; }
+    const arrs={}, ok=[];
+    for(const r of list){
+      const arr=arrs[r.field]||(arrs[r.field]=swapFieldList(data,r.field)), idx=swapSlotIndex(arr,r.slot);
+      if(idx<0||swapEntryId(arr[idx])!==r.oldId){ r.state='bad'; r.why='The video on the site has changed — not swapped'; failed.push(r); continue; }
+      arr[idx]=swapWithId(arr[idx],r.newId);
+      ok.push(r);
+    }
+    if(!ok.length) continue;
+    // keep the field's shape: arrays stay arrays; an old single value stays a single value
+    const patch={}; for(const f of Object.keys(arrs)) patch[f]=Array.isArray(data[f])?arrs[f]:arrs[f][0];
+    writes.push(['set',doc(db,'signs',signId),patch,{merge:true}]);
+    for(const r of ok){
+      const rec={signId, word:data.en||r.word||'', field:r.field, slot:r.slot, oldId:r.oldId, newId:r.newId, status:'checking',
+        clip:r.clip||'', background:r.background||'', note:[...(r.manual||[]),r.note].filter(Boolean).join('; '),
+        createdAt:now, createdBy:me};
+      const id=swapRecordId(rec), prev=swapRecords.find(x=>x.id===id);
+      rec.log=[...(prev?.log||[]),{a:'swapped',at:now,by:me}];
+      writes.push(['set',doc(db,'videoSwaps',id),rec]);
+      r.recId=id; r.rec=rec; r.state='applied';
+    }
+    changed.push({signId, before:data, patch});
+  }
+  for(let i=0;i<writes.length;i+=400){
+    const b=writeBatch(db);
+    writes.slice(i,i+400).forEach(([,ref,d,o])=>o?b.set(ref,d,o):b.set(ref,d));
+    await b.commit();
+  }
+  for(const c of changed){
+    const cur=$.WORDS.find(x=>String(x.id)===c.signId);
+    patchGlobalAfterSave('signs', c.signId, {...(cur||{id:c.signId,...c.before}), ...c.patch});
+  }
+  rows.filter(r=>r.state==='applied').forEach(r=>{ const i=swapRecords.findIndex(x=>x.id===r.recId); const v={id:r.recId,...r.rec}; if(i>=0) swapRecords[i]=v; else swapRecords.push(v); });
+  if(changed.length){ await regeneratePublicSnapshot(); renderAdminTable(); }
+  return {ok:rows.filter(r=>r.state==='applied').length, failed:failed.length};
+}
+window.applySwapReady=async function(){
+  if(!swapImport||swapBusy) return;
+  const rows=swapImport.rows.filter(r=>r.state==='ready');
+  if(!rows.length) return;
+  if(!confirm(`Swap ${rows.length} video(s) on the live site now?\n\nThe old video IDs are kept in the swap record, so each one can be switched back later.`)) return;
+  swapBusy=true; showSaving(true);
+  try{
+    swapStatusMsg(`Swapping ${rows.length} video(s)…`);
+    const res=await swapApplyRows(rows);
+    swapStatusMsg(`<strong>${res.ok}</strong> video(s) swapped.${res.failed?` ${res.failed} skipped (see “Can’t be swapped”).`:''} They are now in the <strong>Checking</strong> list below.`, res.failed?'warn':'ok');
+    swapFilter='checking'; swapPage=1;
+    renderSwapImport(); renderSwapRecords();
+  }catch(err){ console.error(err); swapStatusMsg('⚠ Could not swap: '+esc(err?.message||err),'bad'); }
+  finally{ swapBusy=false; showSaving(false); }
+};
+window.applySwapOne=async function(i){
+  const r=swapImport?.rows?.[i]; if(!r||r.state!=='manual'||swapBusy) return;
+  swapBusy=true; showSaving(true);
+  try{
+    const res=await swapApplyRows([r]);
+    swapStatusMsg(res.ok?`“${esc(r.word)}” swapped — it is in the Checking list below.`:`“${esc(r.word)}” was not swapped: ${esc(r.why)}`, res.ok?'ok':'bad');
+    renderSwapImport(); renderSwapRecords();
+  }catch(err){ console.error(err); swapStatusMsg('⚠ Could not swap: '+esc(err?.message||err),'bad'); }
+  finally{ swapBusy=false; showSaving(false); }
+};
+window.skipSwapOne=function(i){
+  const r=swapImport?.rows?.[i]; if(!r) return;
+  r.state='bad'; r.why='Skipped by you';
+  renderSwapImport();
+};
+// Record actions
+async function swapUpdateRecord(rec, patch, action){
+  const now=Date.now(), me=swapMe();
+  const full={...patch, log:[...(rec.log||[]),{a:action,at:now,by:me}]};
+  await setDoc(doc(db,'videoSwaps',rec.id), full, {merge:true});
+  Object.assign(rec, full);
+}
+// Puts `fromId` → `toId` in the sign (found by ID, so it still works if videos were reordered).
+async function swapSetSignVideo(rec, fromId, toId){
+  const ref=doc(db,'signs',rec.signId), snap=await getDoc(ref);
+  if(!snap.exists()){ const e=new Error('This sign no longer exists on the site. Nothing was changed.'); e.expected=true; throw e; }
+  const data=snap.data(), list=swapFieldList(data,rec.field);
+  const idx=list.findIndex(e=>swapEntryId(e)===fromId);
+  if(idx<0){
+    if(list.some(e=>swapEntryId(e)===toId)) return false;   // already done
+    const e=new Error(`The sign’s ${SWAP_FIELDS[rec.field]||rec.field} video was changed by someone else (it is no longer ${fromId}). Nothing was changed.`);
+    e.expected=true; throw e;
+  }
+  list[idx]=swapWithId(list[idx],toId);
+  const val=Array.isArray(data[rec.field])?list:list[0];
+  await setDoc(ref,{[rec.field]:val},{merge:true});
+  const cur=$.WORDS.find(x=>String(x.id)===rec.signId);
+  patchGlobalAfterSave('signs', rec.signId, {...(cur||{id:rec.signId,...data}), [rec.field]:val});
+  await regeneratePublicSnapshot();
+  return true;
+}
+function swapRec(id){ return (swapRecords||[]).find(x=>x.id===id); }
+window.swapLooksGood=async function(id){
+  const rec=swapRec(id); if(!rec||swapBusy) return;
+  swapBusy=true; showSaving(true);
+  try{ await swapUpdateRecord(rec,{status:'ok',checkedAt:Date.now(),checkedBy:swapMe()},'looks good'); showToast(`“${rec.word}” marked as good`); renderSwapRecords(); }
+  catch(err){ console.error(err); showToast('⚠ Could not save. Try again.'); }
+  finally{ swapBusy=false; showSaving(false); }
+};
+window.swapSwitchBack=async function(id){
+  const rec=swapRec(id); if(!rec||swapBusy) return;
+  if(!confirm(`Switch “${rec.word}” back to the old video (${rec.oldId})?`)) return;
+  swapBusy=true; showSaving(true);
+  try{
+    await swapSetSignVideo(rec, rec.newId, rec.oldId);
+    await swapUpdateRecord(rec,{status:'reverted',revertedAt:Date.now(),revertedBy:swapMe()},'switched back');
+    showToast(`“${rec.word}” is back on the old video`); renderSwapRecords();
+  }catch(err){ (err?.expected?console.warn:console.error)(err); alert(err?.message||String(err)); }
+  finally{ swapBusy=false; showSaving(false); }
+};
+window.swapUseNewAgain=async function(id){
+  const rec=swapRec(id); if(!rec||swapBusy) return;
+  if(!confirm(`Use the new video (${rec.newId}) for “${rec.word}” again?`)) return;
+  swapBusy=true; showSaving(true);
+  try{
+    await swapSetSignVideo(rec, rec.oldId, rec.newId);
+    await swapUpdateRecord(rec,{status:'checking'},'new video again');
+    showToast(`“${rec.word}” uses the new video again`); renderSwapRecords();
+  }catch(err){ (err?.expected?console.warn:console.error)(err); alert(err?.message||String(err)); }
+  finally{ swapBusy=false; showSaving(false); }
+};
+window.setSwapFilter=function(f){ swapFilter=f; swapPage=1; renderSwapRecords(); };
+window.onSwapSearch=function(v){ swapSearch=String(v||'').trim().toLowerCase(); swapPage=1; renderSwapRecords(); };
+window.goSwapPage=function(p){ swapPage=p; renderSwapRecords(); document.getElementById('swapRecordsTop')?.scrollIntoView({block:'start'}); };
+function renderSwapRecords(){
+  const box=document.getElementById('swapRecordList'); if(!box) return;
+  if(!swapRecords){ box.innerHTML='<p class="swap-muted">Loading…</p>'; return; }
+  const counts={checking:0,ok:0,reverted:0}; swapRecords.forEach(r=>{ if(counts[r.status]!=null) counts[r.status]++; });
+  const fb=document.getElementById('swapFilters');
+  if(fb) fb.innerHTML=[['checking',`Checking (${counts.checking})`],['ok',`Looks good (${counts.ok})`],['reverted',`Switched back (${counts.reverted})`],['all',`All (${swapRecords.length})`]]
+    .map(([k,l])=>`<button type="button" class="swap-chip${swapFilter===k?' active':''}" aria-pressed="${swapFilter===k}" onclick="setSwapFilter('${k}')">${l}</button>`).join('');
+  let list=swapRecords.filter(r=>swapFilter==='all'||r.status===swapFilter);
+  if(swapSearch) list=list.filter(r=>String(r.word||'').toLowerCase().includes(swapSearch)||String(r.newId).toLowerCase()===swapSearch||String(r.oldId).toLowerCase()===swapSearch);
+  list.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)||String(a.word).localeCompare(String(b.word)));
+  if(!list.length){
+    box.innerHTML=`<p class="swap-muted">${swapRecords.length?(swapFilter==='checking'&&!swapSearch?'Nothing left to check. 🎉':'No records match.'):'No swaps yet. Import a video_swap.csv above.'}</p>`;
+    return;
+  }
+  const pages=Math.ceil(list.length/SWAP_PAGE_SIZE); swapPage=Math.min(Math.max(1,swapPage),pages);
+  const shown=list.slice((swapPage-1)*SWAP_PAGE_SIZE, swapPage*SWAP_PAGE_SIZE);
+  box.innerHTML=shown.map(r=>{
+    const k='r'+safeDocId(r.id);
+    const meta=[`Swapped ${swapWhen(r.createdAt)}`, r.status==='ok'&&r.checkedAt?`checked ${swapWhen(r.checkedAt)}`:'', r.status==='reverted'&&r.revertedAt?`switched back ${swapWhen(r.revertedAt)}`:''].filter(Boolean).join(' · ');
+    const btns=r.status==='checking'
+      ? `<button class="btn btn-primary" onclick="swapLooksGood(${jsStr(r.id)})"><i class="ti ti-check"></i> Looks good</button><button class="btn" onclick="swapSwitchBack(${jsStr(r.id)})"><i class="ti ti-arrow-back-up"></i> Switch back</button>`
+      : r.status==='ok'
+        ? `<button class="btn" onclick="swapSwitchBack(${jsStr(r.id)})"><i class="ti ti-arrow-back-up"></i> Switch back</button>`
+        : `<button class="btn" onclick="swapUseNewAgain(${jsStr(r.id)})"><i class="ti ti-switch-horizontal"></i> Use new video again</button>`;
+    return `<div class="swap-item">
+      <div class="swap-item-head"><strong>${esc(r.word||r.signId)}</strong> <span class="swap-muted">${SWAP_FIELDS[r.field]||esc(r.field)} #${esc(r.slot)}</span>
+        <span class="swap-badge swap-st-${esc(r.status)}">${SWAP_STATUS[r.status]||esc(r.status)}</span></div>
+      ${r.note?`<p class="swap-why">${esc(r.note)}</p>`:''}
+      ${swapPair(r,k)}
+      <div class="swap-meta">${esc(meta)}</div>
+      <div class="swap-actions">${btns}</div></div>`;
+  }).join('') + (pages>1?`<nav class="swap-pages" aria-label="Swap record pages">${Array.from({length:pages},(_,i)=>i+1).map(p=>`<button type="button" class="swap-chip${p===swapPage?' active':''}" ${p===swapPage?'aria-current="page"':''} onclick="goSwapPage(${p})">${p}</button>`).join('')}</nav>`:'');
+}
+window.exportSwapRecords=function(){
+  if(!swapRecords?.length){ showToast('No swap records yet'); return; }
+  const cols=['word','signId','field','slot','oldId','newId','status','createdAt','createdBy','checkedAt','revertedAt','clip','background','note'];
+  const cell=v=>{ v=v==null?'':String(v); return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+  const iso=v=>v?new Date(v).toISOString():'';
+  const lines=[cols.join(',')].concat(swapRecords.slice().sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)).map(r=>cols.map(c=>cell(/At$/.test(c)?iso(r[c]):r[c])).join(',')));
+  const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`video_swap_records_${new Date().toISOString().slice(0,10)}.csv`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+async function renderSwapTab(){
+  if(!$.isMainAdmin) return;
+  renderSwapImport(); renderSwapRecords();
+  try{ await swapLoadRecords(true); }catch(err){ console.error(err); const b=document.getElementById('swapRecordList'); if(b) b.innerHTML='<p class="swap-bad-txt">Could not load swap records. Check that the new Firestore rules are published.</p>'; return; }
+  renderSwapRecords();
+}
+window.refreshSwapRecords=renderSwapTab;
+
 
 return { createPendingReview, patchGlobalAfterSave, refreshContactsBadge, refreshFeedbackBadge, refreshRelatedBadge, refreshReviewBadge, renderAdminTable, renderHsMgGrid, seedDefaults, submitEditWithReview, subscribePendingReviews, unsubscribePendingReviews, updateValueDoc };
 }

@@ -347,6 +347,41 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 .rv-vid-thumb iframe{width:100%;height:100%;border:none;}
 .rv-vid-play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.25);color:white;font-size:22px;}
 .rv-vid-thumb:hover .rv-vid-play{background:rgba(0,0,0,0.4);}
+.swap-status{margin:12px 0;padding:10px 14px;border-radius:var(--r-md);font-size:13px;background:var(--bg2);color:var(--text);line-height:1.5;}
+.swap-status-ok{background:var(--success-light);}
+.swap-status-warn{background:var(--vexample-light);}
+.swap-status-bad{background:var(--danger-light);}
+.swap-summary{margin:14px 0;padding:12px 14px;border:0.5px solid var(--border);border-radius:var(--r-md);background:var(--bg);font-size:13px;line-height:1.6;}
+.swap-summary ul{margin:6px 0 0 18px;}
+.swap-note{font-size:12px;color:var(--text2);margin:6px 0;line-height:1.5;}
+.swap-bad-txt{color:var(--danger);}
+.swap-block{margin:12px 0;}
+.swap-details{margin:10px 0;font-size:13px;}
+.swap-details summary{cursor:pointer;padding:6px 0;font-weight:500;}
+.swap-table-wrap{overflow-x:auto;max-width:100%;}
+.swap-table td code{font-size:12px;}
+.swap-h{font-size:15px;font-weight:600;margin:20px 0 4px;}
+.swap-item{border:0.5px solid var(--border);border-radius:var(--r-md);padding:12px 14px;margin:10px 0;background:var(--bg);}
+.swap-item-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;}
+.swap-muted{color:var(--text2);font-size:12px;}
+.swap-badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:var(--bg2);color:var(--text);border:0.5px solid var(--border);font-weight:500;}
+.swap-st-checking{background:var(--vexample-light);}
+.swap-st-ok{background:var(--success-light);}
+.swap-st-reverted{background:var(--danger-light);}
+.swap-why{font-size:12px;color:var(--text2);margin:6px 0 0;line-height:1.5;}
+.swap-vids{display:flex;gap:12px;margin-top:10px;flex-wrap:wrap;}
+.swap-vid{flex:1;min-width:200px;max-width:360px;}
+.swap-vid-cap{font-size:12px;font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.swap-vid-id{font-size:11px;color:var(--text2);margin-top:3px;font-family:ui-monospace,Menlo,Consolas,monospace;}
+button.swap-thumb{display:block;width:100%;padding:0;border:none;font:inherit;}
+.swap-meta{font-size:11px;color:var(--text2);margin-top:8px;}
+.swap-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+.swap-filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.swap-chip{font-size:12px;padding:6px 12px;min-height:32px;border-radius:999px;border:0.5px solid var(--border2);background:var(--bg);color:var(--text);cursor:pointer;}
+.swap-chip.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+.swap-pages{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0;}
+.swap-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0;}
+.swap-tools input{font-size:13px;padding:7px 10px;border:0.5px solid var(--border2);border-radius:var(--r-md);background:var(--bg);color:var(--text);min-width:180px;}
 .rv-vid-empty{aspect-ratio:16/9;border-radius:var(--r-sm);background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--text3);}
 .entry-desc{font-size:13px;color:var(--text2);line-height:1.65;padding-top:14px;border-top:0.5px solid var(--border);}
 .entry-desc strong{color:var(--text);font-weight:500;}
@@ -818,6 +853,9 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 @media (max-width: 768px){
   .admin-table-wrap{overflow-x:auto;}
   .admin-table{min-width:760px;}
+  .admin-tabs{overflow-x:auto;padding:0 12px;}
+  .admin-tab{flex-shrink:0;}
+  .swap-table{min-width:520px;}
 }
 
 /* ══ Mobile landscape ══
@@ -1267,6 +1305,7 @@ html.hdr-tight .hdr-btn i{font-size:16px;}
     <div class="admin-tab" id="atContacts" role="tab" tabindex="0" data-kb aria-selected="false" onclick="switchAdminTab('contacts')">Contacts <span id="contactsCountBadge" class="fb-badge" style="display:none;background:var(--vexample-light);color:var(--vexample);margin-left:4px;">0</span></div>
     <div class="admin-tab" id="atElan" role="tab" tabindex="0" data-kb aria-selected="false" onclick="switchAdminTab('elan')">ELAN Data</div>
     <div class="admin-tab" id="atRelated" role="tab" tabindex="0" data-kb aria-selected="false" onclick="switchAdminTab('related')">Related Signs <span id="relatedCountBadge" class="fb-badge" style="display:none;background:var(--vexample-light);color:var(--vexample);margin-left:4px;">0</span></div>
+    <div class="admin-tab" id="atSwap" role="tab" tabindex="0" data-kb aria-selected="false" style="display:none;" onclick="switchAdminTab('swap')">Video Swap</div>
   </div>
 
   <div class="admin-tab-panel active" id="apSigns">
@@ -1375,6 +1414,28 @@ html.hdr-tight .hdr-btn i{font-size:16px;}
       </div>
       <p style="font-size:11px;color:var(--text3);margin-bottom:4px;">New pairs go into the waiting list below and still need approval.</p>
       <div id="relatedAdminList"><p style="color:var(--text3);font-size:13px;">Loading…</p></div>
+    </div>
+  </div>
+
+  <div class="admin-tab-panel" id="apSwap">
+    <div class="fb-admin-wrap" style="max-width:900px;">
+      <h2 class="swap-h" style="margin-top:0;">Swap in new videos</h2>
+      <p class="swap-note">Import the <strong>video_swap.csv</strong> made by make_video_swap_list.py. The site switches to the new videos right away, and each old video ID is kept in the swap record below, so you can switch back at any time.</p>
+      <p class="swap-note"><strong>Do not delete the old videos on YouTube</strong> (set them to Unlisted if you want to hide them). A deleted video cannot be switched back.</p>
+      <input type="file" id="swapFileInput" accept=".csv,text/csv" aria-label="video_swap.csv file" style="display:none;" onchange="handleSwapFileSelected()"/>
+      <button class="btn btn-primary" onclick="document.getElementById('swapFileInput').click()"><i class="ti ti-upload"></i> Import video_swap.csv…</button>
+      <div id="swapImportStatus" class="swap-status" role="status" aria-live="polite" style="display:none;"></div>
+      <div id="swapImportResult"></div>
+
+      <h2 class="swap-h" id="swapRecordsTop">Swap records</h2>
+      <p class="swap-note">Watch the new video. <strong>Looks good</strong> takes it off the Checking list (the record is kept). <strong>Switch back</strong> puts the old video back on the site.</p>
+      <div class="swap-tools">
+        <div class="swap-filters" id="swapFilters" role="group" aria-label="Show records"></div>
+        <input type="search" id="swapSearchInput" aria-label="Search swap records by word" placeholder="Search word…" oninput="onSwapSearch(this.value)"/>
+        <button class="btn" onclick="refreshSwapRecords()"><i class="ti ti-refresh"></i> Refresh</button>
+        <button class="btn" onclick="exportSwapRecords()"><i class="ti ti-download"></i> Export records (CSV)</button>
+      </div>
+      <div id="swapRecordList"><p class="swap-muted">Loading…</p></div>
     </div>
   </div>
 </div>
