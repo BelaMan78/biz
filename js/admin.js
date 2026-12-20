@@ -5529,10 +5529,15 @@ async function swapPlayable(id){
     return 'unknown';
   }catch(e){ return 'unknown'; }
 }
+// videoSwaps also holds one "checked" note per sign (kind:'checked', seen:[new IDs looked at]),
+// so a checked word stays checked on any computer. Those notes are not swap records.
+let swapChecked=new Map();
 async function swapLoadRecords(force){
   if(swapRecords && !force) return swapRecords;
   const snap=await getDocs(collection(db,'videoSwaps'));
-  swapRecords=snap.docs.map(d=>({id:d.id,...d.data()}));
+  const all=snap.docs.map(d=>({id:d.id,...d.data()}));
+  swapRecords=all.filter(r=>r.kind!=='checked');
+  swapChecked=new Map(all.filter(r=>r.kind==='checked'&&r.signId).map(r=>[r.signId,r]));
   return swapRecords;
 }
 function swapStatusMsg(html, kind){
@@ -5593,9 +5598,10 @@ window.handleSwapFileSelected=async function(){
       else{
         const list=swapFieldList(w,it.field), idx=swapSlotIndex(list,it.slot);
         const cur=idx>=0?swapEntryId(list[idx]):'';
+        it.cur=cur;
         if(idx<0) bad(`This sign has no ${SWAP_FIELDS[it.field]} video #${it.slot}`);
         else if(cur===it.newId){ it.state='done'; it.why='Already using the new video'; }
-        else if(cur!==it.oldId) bad(`The video on the site has changed since the list was made (site has ${cur}, list says ${it.oldId})`);
+        else if(cur!==it.oldId && !opts.includes(cur)) bad(`The video on the site has changed since the list was made (site has ${cur}, list says ${it.oldId})`);
         else{
           const nMeanings=groups.get(meaningKey(w))||1, nVids=list.filter(e=>swapEntryId(e)).length;
           if(it.optOf>1) it.manual.push(`${it.optOf} new videos are offered for this video — swap only the one that is the same sign`);
@@ -5610,8 +5616,6 @@ window.handleSwapFileSelected=async function(){
       seen.add(key);
       out.push(it);
     }
-    // A video slot that already has one of the offered new videos: close the other offers with a clear reason
-    for(const d of out.filter(x=>x.state==='done')) swapCloseOthers(out, d, 'import');
     // Is each new video playable for visitors? (private / deleted videos would show an error on the site)
     const toCheck=out.filter(it=>it.state==='ready'||it.state==='manual');
     let done=0;
@@ -5622,7 +5626,9 @@ window.handleSwapFileSelected=async function(){
       else if(p==='unknown') it.unchecked=true;
       done++; if(done%10===0||done===toCheck.length) swapStatusMsg(`Checking new videos on YouTube… ${done} / ${toCheck.length}`); } };
     await Promise.all(Array.from({length:6},worker));
-    swapImport={fileName:file.name, rows:out};
+    try{ await swapLoadRecords(); }catch(e){ console.warn(e); }
+    swapImport={fileName:file.name, rows:out, words:swapBuildWords(out)};
+    swapWordFilter='todo'; swapWordPage=1;
     swapStatusMsg('');
     renderSwapImport();
   }catch(err){ console.error(err); swapStatusMsg('Could not read this file: '+esc(err?.message||err),'bad'); }
@@ -5642,45 +5648,276 @@ function swapPair(it, key){
     <div class="swap-vid"><div class="swap-vid-cap">New video${it.background&&!/^(navy|深藍)$/i.test(it.background)?` <span class="swap-badge">${esc(it.background)} background</span>`:''}</div>${swapThumb(it.newId,'swNew_'+key,'Play new video: '+(it.word||''))}</div>
   </div>`;
 }
+// ── Words: every row of the file grouped by sign, then by video (slot) ──
+// A word is "quick" when each of its videos has exactly one new video that needs no check;
+// every other word is checked in a window (one sign, all its videos, pick per video).
+const SWAP_FIELD_ORDER=['vid_how','vid_concept','vid_example'];
+let swapWordFilter='todo', swapWordPage=1, swapModalReturn=null;
+// Which new videos you have already looked at, per sign (this browser): {docId: [newId, …]}.
+// A checked word comes back to "To check" only when the file offers a new video you have not seen yet.
+function swapSeenStore(){ try{ const v=JSON.parse(localStorage.getItem('swapSeenVideos')||'{}'); return v&&typeof v==='object'?v:{}; }catch(e){ return {}; } }
+async function swapRememberSeen(w){
+  const prev=swapChecked.get(w.docId);
+  const ids=[...new Set([...(prev?.seen||[]), ...(swapSeenStore()[w.docId]||[]), ...w.slots.flatMap(s=>s.opts.map(o=>o.newId))])];
+  try{ const st=swapSeenStore(); st[w.docId]=ids; const keys=Object.keys(st); if(keys.length>5000) delete st[keys[0]];
+    localStorage.setItem('swapSeenVideos',JSON.stringify(st)); }catch(e){}
+  const now=Date.now(), me=swapMe();
+  const note={kind:'checked', signId:w.docId, word:w.word||'', seen:ids, checkedAt:now, checkedBy:me,
+    log:[...(prev?.log||[]),{a:'checked',at:now,by:me}].slice(-50)};
+  try{ await setDoc(doc(db,'videoSwaps','checked_'+w.docId), note); swapChecked.set(w.docId,{id:'checked_'+w.docId,...note}); }
+  catch(e){ console.warn('Could not save the checked note (kept in this browser only)', e); }
+  w.slots.forEach(s=>s.opts.forEach(o=>{ o.unseen=false; })); w.nUnseen=0;
+}
+function swapBuildWords(rows){
+  const m=new Map(), seenStore=swapSeenStore();
+  rows.forEach((r,i)=>{
+    r.idx=i;
+    if(!['ready','manual','done','applied'].includes(r.state)) return;
+    let w=m.get(r.docId); if(!w){ w={docId:r.docId, word:r.word, slots:new Map()}; m.set(r.docId,w); }
+    let s=w.slots.get(r.slotKey); if(!s){ s={key:r.slotKey, field:r.field, slot:r.slot, oldId:r.oldId, cur:r.cur||r.oldId, opts:[]}; w.slots.set(r.slotKey,s); }
+    if(r.oldId===s.oldId) s.opts.push(r);
+  });
+  const words=[...m.values()].map(w=>{
+    const slots=[...w.slots.values()].sort((a,b)=>SWAP_FIELD_ORDER.indexOf(a.field)-SWAP_FIELD_ORDER.indexOf(b.field)||a.slot-b.slot);
+    slots.forEach(s=>s.opts.forEach((o,k)=>{ o.clipNo=k+1; o.suggested=/\(suggested\)/i.test(o.csvReason||''); }));
+    const newIds=slots.flatMap(s=>s.opts.map(o=>o.newId));
+    const allNew=slots.every(s=>s.cur!==s.oldId);
+    // new videos already seen for this sign: checked in this browser, or used in a swap record (any computer)
+    const recs=(swapRecords||[]).filter(x=>x.signId===w.docId), note=swapChecked.get(w.docId);
+    const checkedBefore=!!seenStore[w.docId]||!!note||recs.length>0;
+    const seen=new Set([...(seenStore[w.docId]||[]), ...(note?.seen||[]), ...recs.map(x=>x.newId)]);
+    slots.forEach(s=>s.opts.forEach(o=>{ o.unseen=checkedBefore&&!seen.has(o.newId); }));
+    const nUnseen=new Set(slots.flatMap(s=>s.opts.filter(o=>o.unseen).map(o=>o.newId))).size;
+    // quick = one new video per video, nothing to check (already swapped ones count as done)
+    const quick=!seenStore[w.docId] && !note && !nUnseen && new Set(newIds).size===newIds.length &&
+      slots.every(s=>s.opts.length===1&&((s.opts[0].state==='ready'&&s.cur===s.oldId)||s.opts[0].state==='done'));
+    const state=quick?(allNew?'swapped':'ready'):(nUnseen?'todo':((allNew||checkedBefore)?'reviewed':'todo'));
+    return {...w, slots, quick, nUnseen, state};
+  });
+  return words.sort((a,b)=>String(a.word).localeCompare(String(b.word)));
+}
+function swapSlotName(s){ return `${SWAP_FIELDS[s.field]||s.field} #${s.slot}`; }
+function swapNowText(s){
+  if(s.cur===s.oldId) return 'old video';
+  const o=s.opts.find(x=>x.newId===s.cur); return o?(s.opts.length>1?`new video ${o.clipNo}`:'new video'):'new video';
+}
+function swapWordLine(w){ return w.slots.map(s=>`${swapSlotName(s)}: ${swapNowText(s)}${s.opts.length>1?` (${s.opts.length} new to choose from)`:''}`).join(' · '); }
 function renderSwapImport(){
   const box=document.getElementById('swapImportResult'); if(!box) return;
   if(!swapImport){ box.innerHTML=''; return; }
-  const R=swapImport.rows, by=s=>R.filter(r=>r.state===s);
-  const ready=by('ready'), manual=by('manual'), done=by('done'), bad=by('bad');
-  const unchecked=[...ready,...manual].filter(r=>r.unchecked).length;
-  const slotTxt=r=>`${SWAP_FIELDS[r.field]||esc(r.field)} #${r.slot}`;
+  swapEnsureCss();
+  const R=swapImport.rows, W=swapImport.words||[];
+  const quick=W.filter(w=>w.quick&&w.state==='ready'), quickDone=W.filter(w=>w.quick&&w.state!=='ready');
+  const check=W.filter(w=>!w.quick), todo=check.filter(w=>w.state==='todo'), reviewed=check.filter(w=>w.state!=='todo');
+  const bad=R.filter(r=>r.state==='bad');
+  const nQuickVids=quick.reduce((n,w)=>n+w.slots.length,0);
+  const unchecked=R.filter(r=>(r.state==='ready'||r.state==='manual')&&r.unchecked).length;
   let h=`<div class="swap-summary" role="status">
-    <div><strong>${esc(swapImport.fileName)}</strong> — ${R.length} row(s)</div>
+    <div><strong>${esc(swapImport.fileName)}</strong> — ${W.length} word(s)</div>
     <ul>
-      <li><strong>${ready.length}</strong> ready to swap</li>
-      <li><strong>${manual.length}</strong> to check one by one (needs review, word with more than one sign, or several videos)</li>
-      ${done.length?`<li>${done.length} already using the new video</li>`:''}
-      ${bad.length?`<li class="swap-bad-txt"><strong>${bad.length}</strong> can’t be swapped (see below)</li>`:''}
+      <li><strong>${quick.length}</strong> word(s) ready to swap together${quickDone.length?` (${quickDone.length} done)`:''}</li>
+      <li><strong>${todo.length}</strong> word(s) to check in a window${reviewed.length?` · ${reviewed.length} checked`:''}</li>
+      ${bad.length?`<li class="swap-bad-txt"><strong>${bad.length}</strong> row(s) can’t be used (see the list at the bottom)</li>`:''}
     </ul>
     ${unchecked?`<p class="swap-note">${unchecked} new video(s) could not be checked on YouTube (no connection). Look at them in the Checking list after swapping.</p>`:''}
   </div>`;
-  if(ready.length){
-    h+=`<div class="swap-block"><button class="btn btn-primary" onclick="applySwapReady()"><i class="ti ti-switch-horizontal"></i> Swap ${ready.length} video(s)</button>
-      <details class="swap-details"><summary>Show the ${ready.length} video(s)</summary><div class="swap-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table class="admin-table swap-table"><thead><tr><th scope="col">Word</th><th scope="col">Video</th><th scope="col">Old → New</th></tr></thead><tbody>
-      ${ready.map(r=>`<tr><td>${esc(r.word)}</td><td>${slotTxt(r)}</td><td><code>${esc(r.oldId)}</code> → <code>${esc(r.newId)}</code></td></tr>`).join('')}
+  if(quick.length||quickDone.length){
+    h+=`<div class="swap-block">${quick.length?`<button class="btn btn-primary" onclick="applySwapReady()"><i class="ti ti-switch-horizontal"></i> Swap ${nQuickVids} video(s) of ${quick.length} word(s)</button>`:'<p class="swap-note">All quick words are swapped — they are in the Checking list below.</p>'}
+      <details class="swap-details"><summary>Show the quick words (${quick.length+quickDone.length})</summary><div class="swap-table-wrap" tabindex="0" role="region" aria-label="Quick words (scrolls sideways)"><table class="admin-table swap-table"><thead><tr><th scope="col">Word</th><th scope="col">Videos</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Open</span></th></tr></thead><tbody>
+      ${[...quick,...quickDone].map(w=>`<tr><td>${esc(w.word)}</td><td>${esc(w.slots.map(swapSlotName).join(', '))}</td><td>${w.state==='ready'?'Ready':'Swapped'}</td><td><button type="button" class="btn swap-open-btn" data-swap-word="${esc(w.docId)}" onclick="openSwapWord(${jsStr(w.docId)})">Look…</button></td></tr>`).join('')}
       </tbody></table></div></details></div>`;
   }
-  if(manual.length){
-    h+=`<h3 class="swap-h">Check one by one (${manual.length})</h3><p class="swap-note">Watch both videos, then swap only if the new video is the same sign.</p>`;
-    h+=manual.map((r,i)=>{ const k='m'+R.indexOf(r); return `<div class="swap-item">
-      <div class="swap-item-head"><strong>${esc(r.word)}</strong> <span class="swap-muted">${slotTxt(r)}${r.optOf>1?` · option ${r.optNo} of ${r.optOf}`:''}</span></div>
-      <p class="swap-why"><i class="ti ti-alert-triangle" aria-hidden="true"></i> ${esc(r.manual.join('; '))}</p>
-      ${swapPair(r,k)}
-      <div class="swap-actions"><button class="btn btn-primary" onclick="applySwapOne(${R.indexOf(r)})"><i class="ti ti-switch-horizontal"></i> Swap this video</button>
-      <button class="btn" onclick="skipSwapOne(${R.indexOf(r)})">Skip</button></div></div>`; }).join('');
+  if(check.length){
+    const list=swapWordFilter==='todo'?todo:swapWordFilter==='reviewed'?reviewed:check;
+    const pages=Math.max(1,Math.ceil(list.length/SWAP_PAGE_SIZE)); swapWordPage=Math.min(Math.max(1,swapWordPage),pages);
+    const shown=list.slice((swapWordPage-1)*SWAP_PAGE_SIZE, swapWordPage*SWAP_PAGE_SIZE);
+    h+=`<h3 class="swap-h" id="swapWordsTop">Check word by word (${check.length})</h3>
+      <p class="swap-note">Open a word to see all its videos in one window. For each video, pick the old one or one of the new ones, then press <strong>Save</strong>. Checked words stay in this list, so you can open them again and change your choice.</p>
+      <div class="swap-filters" role="group" aria-label="Show words">${[['todo',`To check (${todo.length})`],['reviewed',`Checked (${reviewed.length})`],['all',`All (${check.length})`]].map(([k,l])=>`<button type="button" class="swap-chip${swapWordFilter===k?' active':''}" aria-pressed="${swapWordFilter===k}" onclick="setSwapWordFilter('${k}')">${l}</button>`).join('')}</div>
+      <ul class="swap-words">${shown.length?shown.map(w=>`<li class="swap-word">
+        <div class="swap-word-main"><strong>${esc(w.word)}</strong> <span class="swap-badge ${w.state==='todo'?'swap-st-checking':'swap-st-ok'}">${w.state==='todo'?'To check':'Checked'}</span>${w.nUnseen?` <span class="swap-badge swap-st-new">${w.nUnseen} new video(s) since you last checked</span>`:''}
+          <div class="swap-muted">${esc(swapWordLine(w))}</div></div>
+        <button type="button" class="btn${w.state==='todo'?' btn-primary':''} swap-open-btn" data-swap-word="${esc(w.docId)}" onclick="openSwapWord(${jsStr(w.docId)})" aria-label="${esc((w.state==='todo'?'Check ':'Open ')+w.word)}">${w.state==='todo'?'Check…':'Open…'}</button></li>`).join('')
+        :`<li class="swap-muted swap-word-empty">${swapWordFilter==='todo'?'Nothing left to check. 🎉':'No words here yet.'}</li>`}</ul>
+      ${pages>1?`<nav class="swap-pages" aria-label="Word pages">${Array.from({length:pages},(_,i)=>i+1).map(p=>`<button type="button" class="swap-chip${p===swapWordPage?' active':''}" ${p===swapWordPage?'aria-current="page"':''} onclick="goSwapWordPage(${p})">${p}</button>`).join('')}</nav>`:''}`;
   }
   if(bad.length){
-    h+=`<details class="swap-details" open><summary class="swap-bad-txt">Can’t be swapped (${bad.length})</summary><div class="swap-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table class="admin-table swap-table"><thead><tr><th scope="col">Word</th><th scope="col">Video</th><th scope="col">Why</th></tr></thead><tbody>
-      ${bad.map(r=>`<tr><td>${esc(r.word||r.docId)}</td><td>${SWAP_FIELDS[r.field]?slotTxt(r):esc(r.field)}</td><td>${esc(r.why)}</td></tr>`).join('')}
+    h+=`<details class="swap-details"><summary class="swap-bad-txt">Can’t be used (${bad.length})</summary><div class="swap-table-wrap" tabindex="0" role="region" aria-label="Rows that can’t be used (scrolls sideways)"><table class="admin-table swap-table"><thead><tr><th scope="col">Word</th><th scope="col">Video</th><th scope="col">Why</th></tr></thead><tbody>
+      ${bad.map(r=>`<tr><td>${esc(r.word||r.docId)}</td><td>${SWAP_FIELDS[r.field]?esc(`${SWAP_FIELDS[r.field]} #${r.slot}`):esc(r.field)}</td><td>${esc(r.why)}</td></tr>`).join('')}
       </tbody></table></div></details>`;
   }
   box.innerHTML=h;
 }
+window.setSwapWordFilter=function(f){ swapWordFilter=f; swapWordPage=1; renderSwapImport(); };
+window.goSwapWordPage=function(p){ swapWordPage=p; renderSwapImport(); document.getElementById('swapWordsTop')?.scrollIntoView({block:'start'}); };
+
+// ── The window for one word ──
+function swapEnsureCss(){
+  if(document.getElementById('swapModalCss')) return;
+  const st=document.createElement('style'); st.id='swapModalCss';
+  st.textContent=`.swap-words{list-style:none;margin:10px 0;padding:0;}
+.swap-word{display:flex;align-items:center;gap:12px;justify-content:space-between;border:0.5px solid var(--border);border-radius:var(--r-md);padding:10px 14px;margin:8px 0;background:var(--bg);}
+.swap-word-main{min-width:0;font-size:14px;line-height:1.5;}
+.swap-word-empty{padding:10px 0;}
+.swap-st-new{background:var(--accent-light);color:var(--accent);border-color:var(--accent);}
+.swap-open-btn{flex-shrink:0;}
+.swap-modal{width:min(920px,96vw);max-height:92vh;max-height:92dvh;}
+.swap-slot{border:0.5px solid var(--border);border-radius:var(--r-md);padding:12px 14px;margin:0 0 14px;}
+.swap-slot legend{font-size:14px;font-weight:600;padding:0 6px;}
+.swap-choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:8px;}
+.swap-choice{border:2px solid var(--border);border-radius:var(--r-md);padding:8px;background:var(--bg);}
+.swap-choice.selected{border-color:var(--accent);background:var(--accent-light);}
+.swap-choice label{display:flex;align-items:flex-start;gap:8px;font-size:13px;font-weight:500;cursor:pointer;margin-bottom:6px;line-height:1.4;}
+.swap-choice input{margin-top:2px;width:18px;height:18px;flex-shrink:0;accent-color:var(--accent);}
+.swap-choice .swap-badge{margin-left:2px;}
+.swap-clip{font-size:11px;color:var(--text2);margin-top:4px;word-break:break-all;}
+.swap-slot-warn{color:var(--danger);font-size:12px;margin:8px 0 0;}
+.swap-modal-sum{font-size:13px;line-height:1.5;}
+.swap-modal-err{color:var(--danger);font-size:13px;margin:0;}
+.swap-modal-err:empty{display:none;}
+.swap-modal-foot{display:flex;gap:10px 16px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin:14px -22px -22px;position:sticky;bottom:-22px;background:var(--bg);padding:12px 22px;border-top:0.5px solid var(--border);}
+.swap-modal-msg{flex:1 1 260px;min-width:0;}
+.swap-modal-btns{display:flex;gap:8px;flex-wrap:wrap;}
+.swap-modal-x{background:none;border:none;font-size:20px;color:var(--text3);cursor:pointer;padding:6px;min-width:36px;min-height:36px;}
+.swap-modal-x:hover{color:var(--text);}
+@media (max-width:600px){.swap-word{flex-direction:column;align-items:stretch;}.swap-modal-foot{margin:14px -16px -16px;bottom:-16px;padding:10px 16px;}}`;
+  document.head.appendChild(st);
+}
+function swapFindWord(docId){ return (swapImport?.words||[]).find(w=>w.docId===docId); }
+window.openSwapWord=function(docId){
+  const w=swapFindWord(docId); if(!w||swapBusy) return;
+  swapEnsureCss();
+  closeSwapWord(true);
+  swapModalReturn=document.activeElement;
+  const ov=document.createElement('div');
+  ov.className='modal-overlay show'; ov.id='swapWordModal'; ov.style.zIndex='1100';
+  const slotHtml=(s,si)=>{
+    const why=[...new Set(s.opts.flatMap(o=>o.manual||[]))].filter(x=>!/new videos are offered/.test(x)&&!/^compare old and new video/.test(x));
+    const choice=(val,label,badges,thumbId,thumbLbl,clip)=>{
+      const sel=(val==='old'?s.cur===s.oldId:s.cur===val);
+      return `<div class="swap-choice${sel?' selected':''}"><label><input type="radio" name="swSlot${si}" value="${esc(val)}" ${sel?'checked':''}/> <span>${label}${badges}</span></label>
+        ${swapThumb(val==='old'?s.oldId:val, thumbId, thumbLbl)}${clip?`<div class="swap-clip">${esc(clip)}</div>`:''}</div>`;
+    };
+    return `<fieldset class="swap-slot" data-slot="${si}"><legend>${esc(swapSlotName(s))}</legend>
+      <div class="swap-muted">Now on the site: <strong>${esc(swapNowText(s))}</strong>${why.length?` · ${esc(why.join('; '))}`:''}</div>
+      <div class="swap-choices">
+        ${choice('old', s.cur===s.oldId?'Keep the old video':'Go back to the old video', '', `swmO${si}`, `Play old video, ${swapSlotName(s)}`, '')}
+        ${s.opts.map(o=>choice(o.newId, s.opts.length>1?`New video ${o.clipNo}`:'New video',
+          `${o.unseen?' <span class="swap-badge swap-st-new">new since last check</span>':''}${o.suggested?' <span class="swap-badge">suggested</span>':''}${o.background&&!/^(navy|深藍)$/i.test(o.background)?` <span class="swap-badge">${esc(o.background)} background</span>`:''}${o.unchecked?' <span class="swap-badge">not checked on YouTube</span>':''}`,
+          `swmN${si}_${o.clipNo}`, `Play new video ${o.clipNo}, ${swapSlotName(s)}`, o.clip)).join('')}
+      </div>
+      <p class="swap-slot-warn" role="alert"></p></fieldset>`;
+  };
+  ov.innerHTML=`<div class="modal-box swap-modal" role="dialog" aria-modal="true" aria-labelledby="swapModalTitle">
+    <div class="modal-title"><span id="swapModalTitle">Check videos: ${esc(w.word)}</span><button type="button" class="swap-modal-x" data-x aria-label="Close"><i class="ti ti-x"></i></button></div>
+    <p class="swap-note">Play the videos, then pick the one that should be on the site for each video below. Nothing changes until you press <strong>Save</strong>. You can open this word again later to change your choice.</p>
+    ${w.slots.map(slotHtml).join('')}
+    <div class="swap-modal-foot"><div class="swap-modal-msg"><div class="swap-modal-sum" aria-live="polite"></div><p class="swap-modal-err" role="alert"></p></div>
+      <div class="swap-modal-btns"><button type="button" class="btn" data-x>Cancel</button><button type="button" class="btn btn-primary" data-save>Save</button></div></div>
+  </div>`;
+  ov.addEventListener('click',e=>{
+    if(e.target===ov||e.target.closest('[data-x]')){ if(!swapBusy) closeSwapWord(); }
+    else if(e.target.closest('[data-save]')) saveSwapWord(docId);
+  });
+  ov.addEventListener('change',e=>{ if(e.target.matches('input[type=radio]')) swapModalUpdate(docId); });
+  ov.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!swapBusy){ e.preventDefault(); closeSwapWord(); return; }
+    if(e.key==='Tab'){ // keep the focus inside the window
+      const f=[...ov.querySelectorAll('button:not([disabled]),input:not([disabled]),iframe,[tabindex]:not([tabindex="-1"])')].filter(x=>x.offsetParent!==null);
+      if(!f.length) return; const first=f[0], last=f[f.length-1];
+      if(e.shiftKey&&document.activeElement===first){ e.preventDefault(); last.focus(); }
+      else if(!e.shiftKey&&document.activeElement===last){ e.preventDefault(); first.focus(); }
+    }
+  });
+  document.body.appendChild(ov);
+  document.body.style.overflow='hidden';
+  swapModalUpdate(docId);
+  (ov.querySelector('input[type=radio]:checked')||ov.querySelector('input[type=radio]'))?.focus();
+  document.addEventListener('keydown', swapModalEsc, true);
+};
+// Escape closes the window even if the focus is not inside it yet
+function swapModalEsc(e){
+  if(e.key!=='Escape'||!document.getElementById('swapWordModal')) return;
+  if(document.getElementById('swapWordModal').contains(e.target)) return;   // handled by the window itself
+  if(!swapBusy){ e.preventDefault(); closeSwapWord(); }
+}
+function closeSwapWord(quiet){
+  const ov=document.getElementById('swapWordModal'); if(!ov) return;
+  ov.remove(); document.body.style.overflow='';
+  document.removeEventListener('keydown', swapModalEsc, true);
+  if(!quiet){ const docId=swapModalReturn?.dataset?.swapWord; const el=(docId&&document.querySelector(`[data-swap-word="${CSS.escape(docId)}"]`))||swapModalReturn; el?.focus?.(); }
+}
+window.closeSwapWord=()=>closeSwapWord();
+// What the window would change: [{s, to}] (to = 'old' or a new video ID)
+function swapModalChoices(w){
+  const ov=document.getElementById('swapWordModal'); if(!ov) return [];
+  return w.slots.map((s,si)=>{ const v=ov.querySelector(`input[name="swSlot${si}"]:checked`)?.value||'old'; return {s, si, to:v==='old'?s.oldId:v}; });
+}
+function swapModalUpdate(docId){
+  const w=swapFindWord(docId), ov=document.getElementById('swapWordModal'); if(!w||!ov) return;
+  const ch=swapModalChoices(w);
+  ov.querySelectorAll('.swap-choice').forEach(c=>c.classList.toggle('selected', !!c.querySelector('input:checked')));
+  // one new video can only be used once
+  const count={}; ch.forEach(c=>{ if(c.to!==c.s.oldId) count[c.to]=(count[c.to]||[]).concat(swapSlotName(c.s)); });
+  let dup=false;
+  ch.forEach(c=>{
+    const warn=ov.querySelector(`.swap-slot[data-slot="${c.si}"] .swap-slot-warn`);
+    const others=(c.to!==c.s.oldId&&count[c.to]?.length>1)?count[c.to].filter(n=>n!==swapSlotName(c.s)):[];
+    if(others.length) dup=true;
+    if(warn) warn.textContent=others.length?`This new video is also picked for ${others.join(', ')}. One new video can only be used once — pick a different one for one of them.`:'';
+  });
+  const changes=ch.filter(c=>c.to!==c.s.cur);
+  const sum=ov.querySelector('.swap-modal-sum');
+  const nameOf=c=>c.to===c.s.oldId?'the old video':(c.s.opts.length>1?`new video ${c.s.opts.find(o=>o.newId===c.to)?.clipNo}`:'the new video');
+  if(sum) sum.innerHTML=changes.length?`<strong>${changes.length} change(s):</strong> ${changes.map(c=>esc(`${swapSlotName(c.s)} → ${nameOf(c)}`)).join(' · ')}`
+    :'No changes. Press <strong>Save</strong> to mark this word as checked and keep the videos as they are.';
+  const btn=ov.querySelector('[data-save]');
+  if(btn){ btn.disabled=dup; btn.innerHTML=changes.length?`<i class="ti ti-device-floppy"></i> Save (${changes.length} change${changes.length>1?'s':''})`:'<i class="ti ti-check"></i> Save — keep as is'; }
+}
+async function saveSwapWord(docId){
+  const w=swapFindWord(docId), ov=document.getElementById('swapWordModal'); if(!w||!ov||swapBusy) return;
+  const err=ov.querySelector('.swap-modal-err'); if(err) err.textContent='';
+  const ch=swapModalChoices(w), changes=ch.filter(c=>c.to!==c.s.cur);
+  const btn=ov.querySelector('[data-save]'); if(btn?.disabled) return;
+  swapBusy=true; showSaving(true); if(btn) btn.disabled=true;
+  let nSwapped=0, nBack=0;
+  try{
+    await swapLoadRecords();
+    // 1) videos that now have a new video but should change: put the old video back first (the swap record says "switched back")
+    for(const c of changes.filter(c=>c.s.cur!==c.s.oldId)){
+      const from=c.s.cur;
+      const rec=(swapRecords||[]).filter(x=>x.signId===docId&&x.field===c.s.field&&x.newId===from&&x.status!=='reverted').sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0];
+      await swapSetSignVideo({signId:docId, field:c.s.field}, from, c.s.oldId);
+      if(rec) await swapUpdateRecord(rec,{status:'reverted',revertedAt:Date.now(),revertedBy:swapMe()},'switched back');
+      c.s.cur=c.s.oldId;
+      const o=c.s.opts.find(x=>x.newId===from); if(o) o.state=o.optState||'manual';
+      if(c.to===c.s.oldId) nBack++;
+    }
+    // 2) then the new videos
+    const rows=changes.filter(c=>c.to!==c.s.oldId).map(c=>{ const o=c.s.opts.find(x=>x.newId===c.to); o.optState=o.optState||o.state; o.state='ready'; return o; });
+    if(rows.length){
+      await swapApplyRows(rows);
+      for(const r of rows){
+        const s=w.slots.find(x=>x.key===r.slotKey);
+        if(r.state==='applied'){ s.cur=r.newId; nSwapped++; }
+        else{ const why=r.why; r.state=r.optState||'manual'; throw Object.assign(new Error(`${swapSlotName(s)} was not swapped: ${why}`),{expected:true}); }
+      }
+    }
+    // A word checked in the window is decided: it leaves the "swap together" list (so keeping the old video sticks)
+    w.quick=false; w.state='reviewed';
+    await swapRememberSeen(w);
+    closeSwapWord();
+    const parts=[nSwapped?`${nSwapped} video(s) swapped`:'', nBack?`${nBack} back to the old video`:''].filter(Boolean);
+    swapStatusMsg(`“${esc(w.word)}” saved${parts.length?': '+esc(parts.join(', ')):' — no changes'}.${nSwapped?' New videos are in the <strong>Checking</strong> list below.':''}`,'ok');
+    renderSwapImport(); renderSwapRecords();
+  }catch(e){
+    (e?.expected?console.warn:console.error)(e);
+    if(err) err.textContent='⚠ '+(e?.message||String(e));
+    renderSwapImport(); renderSwapRecords();
+    swapModalUpdate(docId);
+  }finally{ swapBusy=false; showSaving(false); if(btn&&document.body.contains(btn)) swapModalUpdate(docId); }
+}
+
 // Writes the swaps: re-reads every sign first, swaps only if the site still has the old video.
 async function swapApplyRows(rows){
   const now=Date.now(), me=swapMe();
@@ -5729,45 +5966,23 @@ async function swapApplyRows(rows){
 }
 window.applySwapReady=async function(){
   if(!swapImport||swapBusy) return;
-  const rows=swapImport.rows.filter(r=>r.state==='ready');
+  const words=(swapImport.words||[]).filter(w=>w.quick&&w.state==='ready');
+  const rows=words.flatMap(w=>w.slots.map(s=>s.opts[0]));
   if(!rows.length) return;
-  if(!confirm(`Swap ${rows.length} video(s) on the live site now?\n\nThe old video IDs are kept in the swap record, so each one can be switched back later.`)) return;
+  if(!confirm(`Swap ${rows.length} video(s) of ${words.length} word(s) on the live site now?\n\nThe old video IDs are kept in the swap record, so each one can be switched back later.`)) return;
   swapBusy=true; showSaving(true);
   try{
     swapStatusMsg(`Swapping ${rows.length} video(s)…`);
     const res=await swapApplyRows(rows);
-    rows.filter(r=>r.state==='applied').forEach(r=>swapCloseOthers(swapImport.rows, r, 'apply'));
-    swapStatusMsg(`<strong>${res.ok}</strong> video(s) swapped.${res.failed?` ${res.failed} skipped (see “Can’t be swapped”).`:''} They are now in the <strong>Checking</strong> list below.`, res.failed?'warn':'ok');
+    for(const w of words){
+      w.slots.forEach(s=>{ if(s.opts[0].state==='applied') s.cur=s.opts[0].newId; });
+      if(w.slots.some(s=>s.cur!==s.oldId)) w.state='swapped';
+    }
+    swapStatusMsg(`<strong>${res.ok}</strong> video(s) swapped.${res.failed?` ${res.failed} skipped (see “Can’t be used”).`:''} They are now in the <strong>Checking</strong> list below.`, res.failed?'warn':'ok');
     swapFilter='checking'; swapPage=1;
     renderSwapImport(); renderSwapRecords();
   }catch(err){ console.error(err); swapStatusMsg('⚠ Could not swap: '+esc(err?.message||err),'bad'); }
   finally{ swapBusy=false; showSaving(false); }
-};
-// After a new video is used for a slot, close the other offers for that slot, and other offers of the same new video for this sign.
-function swapCloseOthers(rows, used, when){
-  const where=`${SWAP_FIELDS[used.field]||used.field} #${used.slot}`;
-  for(const o of rows){
-    if(o===used||!['ready','manual','bad'].includes(o.state)) continue;
-    if(o.state==='bad'&&!/has changed/.test(o.why)) continue;
-    if(o.slotKey===used.slotKey&&o.newId!==used.newId){ o.state='bad'; o.why=when==='import'?'Another new video is already on the site for this video':'Another new video was chosen for this video'; }
-    else if(o.docId===used.docId&&o.newId===used.newId&&o.slotKey!==used.slotKey&&o.state!=='bad'){ o.state='bad'; o.why=`This new video is already used for ${where}`; }
-  }
-}
-window.applySwapOne=async function(i){
-  const r=swapImport?.rows?.[i]; if(!r||r.state!=='manual'||swapBusy) return;
-  swapBusy=true; showSaving(true);
-  try{
-    const res=await swapApplyRows([r]);
-    if(res.ok) swapCloseOthers(swapImport.rows, r, 'apply');
-    swapStatusMsg(res.ok?`“${esc(r.word)}” swapped — it is in the Checking list below.`:`“${esc(r.word)}” was not swapped: ${esc(r.why)}`, res.ok?'ok':'bad');
-    renderSwapImport(); renderSwapRecords();
-  }catch(err){ console.error(err); swapStatusMsg('⚠ Could not swap: '+esc(err?.message||err),'bad'); }
-  finally{ swapBusy=false; showSaving(false); }
-};
-window.skipSwapOne=function(i){
-  const r=swapImport?.rows?.[i]; if(!r) return;
-  r.state='bad'; r.why='Skipped by you';
-  renderSwapImport();
 };
 // Record actions
 async function swapUpdateRecord(rec, patch, action){
@@ -5796,6 +6011,12 @@ async function swapSetSignVideo(rec, fromId, toId){
   return true;
 }
 function swapRec(id){ return (swapRecords||[]).find(x=>x.id===id); }
+// Keep the imported word list in step when a record is switched back / used again
+function swapSyncImport(rec, fromId, toId){
+  for(const w of (swapImport?.words||[])) if(w.docId===rec.signId)
+    for(const s of w.slots) if(s.field===rec.field&&s.cur===fromId){ s.cur=toId; }
+  renderSwapImport();
+}
 window.swapLooksGood=async function(id){
   const rec=swapRec(id); if(!rec||swapBusy) return;
   swapBusy=true; showSaving(true);
@@ -5810,6 +6031,7 @@ window.swapSwitchBack=async function(id){
   try{
     await swapSetSignVideo(rec, rec.newId, rec.oldId);
     await swapUpdateRecord(rec,{status:'reverted',revertedAt:Date.now(),revertedBy:swapMe()},'switched back');
+    swapSyncImport(rec, rec.newId, rec.oldId);
     showToast(`“${rec.word}” is back on the old video`); renderSwapRecords();
   }catch(err){ (err?.expected?console.warn:console.error)(err); alert(err?.message||String(err)); }
   finally{ swapBusy=false; showSaving(false); }
@@ -5821,6 +6043,7 @@ window.swapUseNewAgain=async function(id){
   try{
     await swapSetSignVideo(rec, rec.oldId, rec.newId);
     await swapUpdateRecord(rec,{status:'checking'},'new video again');
+    swapSyncImport(rec, rec.oldId, rec.newId);
     showToast(`“${rec.word}” uses the new video again`); renderSwapRecords();
   }catch(err){ (err?.expected?console.warn:console.error)(err); alert(err?.message||String(err)); }
   finally{ swapBusy=false; showSaving(false); }
