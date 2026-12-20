@@ -5568,14 +5568,21 @@ window.handleSwapFileSelected=async function(){
     swapStatusMsg('Checking the list against the site…');
     const groups=new Map(); for(const w of $.WORDS){ const k=meaningKey(w); groups.set(k,(groups.get(k)||0)+1); }
     const seen=new Set(), out=[];
+    // How many different new videos the file offers for each video slot (several = pick the one that matches)
+    const offers=new Map();
+    for(const r of rows){ const k=`${get(r,'docId')}|${get(r,'field')||'vid_how'}|${parseInt(get(r,'slot'),10)||1}`;
+      if(!offers.has(k)) offers.set(k,[]); const n=get(r,'new_id'); if(n&&!offers.get(k).includes(n)) offers.get(k).push(n); }
     for(const r of rows){
       const it={docId:get(r,'docId'), word:get(r,'word'), field:get(r,'field')||'vid_how', slot:parseInt(get(r,'slot'),10)||1,
-        oldId:get(r,'old_id'), newId:get(r,'new_id'), csvCheck:get(r,'check'), clip:get(r,'clip'),
+        oldId:get(r,'old_id'), newId:get(r,'new_id'), csvCheck:get(r,'check'), csvReason:get(r,'reason'), clip:get(r,'clip'),
         background:get(r,'background'), note:get(r,'clip_note'), state:'ready', why:'', manual:[]};
       const bad=why=>{ it.state='bad'; it.why=why; };
       const w=fresh.get(it.docId)||null;
       if(w) it.word=w.en||it.word;
-      const key=`${it.docId}|${it.field}|${it.slot}`;
+      it.slotKey=`${it.docId}|${it.field}|${it.slot}`;
+      const opts=offers.get(it.slotKey)||[];
+      if(opts.length>1){ it.optNo=opts.indexOf(it.newId)+1; it.optOf=opts.length; }
+      const key=`${it.slotKey}|${it.newId}`;
       if(!it.docId) bad('No sign ID (docId) in this row');
       else if(!SWAP_FIELDS[it.field]) bad(`Unknown video field “${it.field}”`);
       else if(!YT_ID_RE.test(it.oldId)||!YT_ID_RE.test(it.newId)) bad('A video ID in this row is not a valid YouTube ID');
@@ -5591,15 +5598,20 @@ window.handleSwapFileSelected=async function(){
         else if(cur!==it.oldId) bad(`The video on the site has changed since the list was made (site has ${cur}, list says ${it.oldId})`);
         else{
           const nMeanings=groups.get(meaningKey(w))||1, nVids=list.filter(e=>swapEntryId(e)).length;
+          if(it.optOf>1) it.manual.push(`${it.optOf} new videos are offered for this video — swap only the one that is the same sign`);
           if(nMeanings>1) it.manual.push(`this word has ${nMeanings} signs (meanings)`);
           if(nVids>1) it.manual.push(`this sign has ${nVids} ${SWAP_FIELDS[it.field]} videos`);
-          if(!it.manual.length && it.csvCheck==='manual') it.manual.push('marked for a manual check in the list');
+          if(it.csvCheck==='manual'){ const rs=String(it.csvReason||'').split(';').map(x=>x.trim()).filter(x=>/^review:/i.test(x));
+            if(rs.length) it.manual.push(...rs.map(x=>x.replace(/^review:\s*/i,'')));
+            else if(!it.manual.length) it.manual.push('marked for a manual check in the list'); }
           if(it.manual.length) it.state='manual';
         }
       }
       seen.add(key);
       out.push(it);
     }
+    // A video slot that already has one of the offered new videos: close the other offers with a clear reason
+    for(const d of out.filter(x=>x.state==='done')) swapCloseOthers(out, d, 'import');
     // Is each new video playable for visitors? (private / deleted videos would show an error on the site)
     const toCheck=out.filter(it=>it.state==='ready'||it.state==='manual');
     let done=0;
@@ -5641,7 +5653,7 @@ function renderSwapImport(){
     <div><strong>${esc(swapImport.fileName)}</strong> — ${R.length} row(s)</div>
     <ul>
       <li><strong>${ready.length}</strong> ready to swap</li>
-      <li><strong>${manual.length}</strong> to check one by one (word with more than one sign, or several videos)</li>
+      <li><strong>${manual.length}</strong> to check one by one (needs review, word with more than one sign, or several videos)</li>
       ${done.length?`<li>${done.length} already using the new video</li>`:''}
       ${bad.length?`<li class="swap-bad-txt"><strong>${bad.length}</strong> can’t be swapped (see below)</li>`:''}
     </ul>
@@ -5656,7 +5668,7 @@ function renderSwapImport(){
   if(manual.length){
     h+=`<h3 class="swap-h">Check one by one (${manual.length})</h3><p class="swap-note">Watch both videos, then swap only if the new video is the same sign.</p>`;
     h+=manual.map((r,i)=>{ const k='m'+R.indexOf(r); return `<div class="swap-item">
-      <div class="swap-item-head"><strong>${esc(r.word)}</strong> <span class="swap-muted">${slotTxt(r)}</span></div>
+      <div class="swap-item-head"><strong>${esc(r.word)}</strong> <span class="swap-muted">${slotTxt(r)}${r.optOf>1?` · option ${r.optNo} of ${r.optOf}`:''}</span></div>
       <p class="swap-why"><i class="ti ti-alert-triangle" aria-hidden="true"></i> ${esc(r.manual.join('; '))}</p>
       ${swapPair(r,k)}
       <div class="swap-actions"><button class="btn btn-primary" onclick="applySwapOne(${R.indexOf(r)})"><i class="ti ti-switch-horizontal"></i> Swap this video</button>
@@ -5724,17 +5736,29 @@ window.applySwapReady=async function(){
   try{
     swapStatusMsg(`Swapping ${rows.length} video(s)…`);
     const res=await swapApplyRows(rows);
+    rows.filter(r=>r.state==='applied').forEach(r=>swapCloseOthers(swapImport.rows, r, 'apply'));
     swapStatusMsg(`<strong>${res.ok}</strong> video(s) swapped.${res.failed?` ${res.failed} skipped (see “Can’t be swapped”).`:''} They are now in the <strong>Checking</strong> list below.`, res.failed?'warn':'ok');
     swapFilter='checking'; swapPage=1;
     renderSwapImport(); renderSwapRecords();
   }catch(err){ console.error(err); swapStatusMsg('⚠ Could not swap: '+esc(err?.message||err),'bad'); }
   finally{ swapBusy=false; showSaving(false); }
 };
+// After a new video is used for a slot, close the other offers for that slot, and other offers of the same new video for this sign.
+function swapCloseOthers(rows, used, when){
+  const where=`${SWAP_FIELDS[used.field]||used.field} #${used.slot}`;
+  for(const o of rows){
+    if(o===used||!['ready','manual','bad'].includes(o.state)) continue;
+    if(o.state==='bad'&&!/has changed/.test(o.why)) continue;
+    if(o.slotKey===used.slotKey&&o.newId!==used.newId){ o.state='bad'; o.why=when==='import'?'Another new video is already on the site for this video':'Another new video was chosen for this video'; }
+    else if(o.docId===used.docId&&o.newId===used.newId&&o.slotKey!==used.slotKey&&o.state!=='bad'){ o.state='bad'; o.why=`This new video is already used for ${where}`; }
+  }
+}
 window.applySwapOne=async function(i){
   const r=swapImport?.rows?.[i]; if(!r||r.state!=='manual'||swapBusy) return;
   swapBusy=true; showSaving(true);
   try{
     const res=await swapApplyRows([r]);
+    if(res.ok) swapCloseOthers(swapImport.rows, r, 'apply');
     swapStatusMsg(res.ok?`“${esc(r.word)}” swapped — it is in the Checking list below.`:`“${esc(r.word)}” was not swapped: ${esc(r.why)}`, res.ok?'ok':'bad');
     renderSwapImport(); renderSwapRecords();
   }catch(err){ console.error(err); swapStatusMsg('⚠ Could not swap: '+esc(err?.message||err),'bad'); }
