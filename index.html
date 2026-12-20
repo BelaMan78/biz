@@ -27,6 +27,21 @@
 <link rel="preconnect" href="https://www.google.com"/>
 <link rel="dns-prefetch" href="https://content-firebaseappcheck.googleapis.com"/>
 <link rel="dns-prefetch" href="https://www.recaptcha.net"/>
+<script>
+/* Start reading the public dictionary right away, while the page's own code and Firebase are
+   still downloading — and without waiting for reCAPTCHA (App Check), which can take several
+   seconds on phones. js/app.js uses these answers once at startup; if anything here fails it
+   simply reads the same data through Firebase as before. Public data only (publicSnapshot). */
+(function(){
+  if(!window.fetch||!window.Promise) return;
+  var B='https://firestore.googleapis.com/v1/projects/bizproject-cfdbc/databases/(default)/documents/publicSnapshot/', K='?key=AIzaSyDnHkZxAo-Q8LKOV6dSzCojfz9ZwlTKIaA';
+  function get(id){ return fetch(B+id+K,{credentials:'omit'}).then(function(r){ if(r.status===404) return {missing:true}; if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }); }
+  var P={meta:get('dictionary_meta'), site:get('site'), lists:get('lists')};
+  P.chunks=P.meta.then(function(m){ var f=(m&&m.fields)||{}, n=Number((f.chunkCount||{}).integerValue)||0, a=[]; for(var i=0;i<n&&i<50;i++) a.push(get('dictionary_'+i)); return Promise.all(a); });
+  for(var k in P) P[k]['catch'](function(){});
+  window.__sbPrefetch=P;
+})();
+</script>
 <link rel="modulepreload" href="js/app.js"/>
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"/>
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"/>

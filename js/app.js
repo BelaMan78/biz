@@ -753,14 +753,50 @@ async function regeneratePublicSnapshotNow(){
 // Falls back to the expensive direct fetch ONLY if the snapshot doesn't
 // exist yet (brand-new deployment) or fails to parse — then immediately
 // tries to (re)build it so the next visitor gets the cheap path.
+/* ── Quick start ──
+   index.html already started reading these publicSnapshot docs over plain HTTPS (window.__sbPrefetch),
+   in parallel with this file downloading and without waiting for reCAPTCHA. Each answer is used
+   once, at startup; any later read (or a failed quick read) goes through Firebase as before. */
+const SB_PREFETCH=window.__sbPrefetch||null, prefetchTaken=new Set();
+function restValue(v){
+  if(!v||typeof v!=='object') return null;
+  if('stringValue' in v) return v.stringValue;
+  if('integerValue' in v) return Number(v.integerValue);
+  if('doubleValue' in v) return Number(v.doubleValue);
+  if('booleanValue' in v) return v.booleanValue;
+  if('timestampValue' in v) return v.timestampValue;
+  if('mapValue' in v) return restFields(v.mapValue.fields);
+  if('arrayValue' in v) return (v.arrayValue.values||[]).map(restValue);
+  return null;
+}
+function restFields(f){ const o={}; for(const k in (f||{})) o[k]=restValue(f[k]); return o; }
+function takePrefetched(id){
+  if(!SB_PREFETCH || prefetchTaken.has(id)) return null;
+  const m=/^dictionary_(\d+)$/.exec(id);
+  const p= id==='dictionary_meta'?SB_PREFETCH.meta : id==='site'?SB_PREFETCH.site : id==='lists'?SB_PREFETCH.lists
+         : m&&SB_PREFETCH.chunks ? SB_PREFETCH.chunks.then(a=>a[+m[1]]) : null;
+  if(!p) return null;
+  prefetchTaken.add(id);
+  return p.then(j=>{
+    if(!j || typeof j!=='object') throw new Error('not read');
+    const has=!j.missing, data=has?restFields(j.fields):undefined;
+    return {exists:()=>has, data:()=>data};
+  });
+}
+async function readPublicSnapshot(id){
+  const quick=takePrefetched(id);
+  if(quick){ try{ return await quick; }catch(e){ console.warn('Quick read of '+id+' failed, reading through Firebase:', e); } }
+  await waitForAppCheckReady();
+  return getDoc(doc(db,'publicSnapshot',id));
+}
 async function loadSnapshotOnce(){
-  const metaSnap=await getDoc(doc(db,'publicSnapshot','dictionary_meta'));
+  const metaSnap=await readPublicSnapshot('dictionary_meta');
   if(!metaSnap.exists()) throw new Error('no snapshot yet');
   const meta=metaSnap.data();
   const chunkCount=meta.chunkCount||0;
   const [listsSnap, ...dictSnaps]=await Promise.all([
-    getDoc(doc(db,'publicSnapshot','lists')),
-    ...Array.from({length:chunkCount},(_,i)=>getDoc(doc(db,'publicSnapshot','dictionary_'+i)))
+    readPublicSnapshot('lists'),
+    ...Array.from({length:chunkCount},(_,i)=>readPublicSnapshot('dictionary_'+i))
   ]);
   if(!listsSnap.exists()) throw new Error('snapshot lists doc missing');
   // Every doc must come from the same rebuild. A mismatch means we read in the middle of
@@ -785,6 +821,7 @@ async function loadAllPublic(){
     }
   }catch(err){
     console.warn('Public snapshot unavailable, falling back to direct read (this costs ~1 read per document, once):', err);
+    await waitForAppCheckReady();
     await loadAll();
     regeneratePublicSnapshot(); // best-effort: build it now so next time is cheap (silently fails for non-admins)
   }
@@ -804,7 +841,7 @@ const SITE_SNAPSHOT_MAX_BYTES=900000; // stay under Firestore's 1 MiB per-doc li
 async function loadSiteSnapshot(){
   SITE_CACHE=null;
   try{
-    const snap=await getDoc(doc(db,'publicSnapshot','site'));
+    const snap=await readPublicSnapshot('site');
     const d=snap.exists()?snap.data():null;
     if(d && typeof d.json==='string' && !d.tooBig){
       const parsed=JSON.parse(d.json);
@@ -4512,7 +4549,8 @@ function srSay(text){
 
 /* ══ INIT ══ */
 async function init(){
-  await waitForAppCheckReady();
+  // No waiting for reCAPTCHA here any more: the public snapshot was already requested by
+  // index.html (see readPublicSnapshot); only reads that go through Firebase wait for it.
   // The dictionary snapshot and the 4 siteContent docs don't depend on each other, so they
   // are fetched at the same time (used to be one after the other = an extra round-trip).
   dataLoadedPromise = loadAllPublic();
