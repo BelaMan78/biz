@@ -5493,7 +5493,7 @@ window.deleteContactMsg=async function(id){
      Switch back puts the old ID back. Records are never deleted (rules).
    - Old YouTube videos must NOT be deleted, or switching back cannot work.
 ══════════════════════════════════════ */
-const SWAP_FIELDS={vid_how:'How to Sign',vid_concept:'Concept',vid_example:'Example'};
+const SWAP_FIELDS={vid_how:'How to Sign',vid_concept:'Explanation',vid_example:'Example'};
 const SWAP_STATUS={checking:'Checking',ok:'Looks good',reverted:'Switched back'};
 const SWAP_PAGE_SIZE=20;
 let swapRecords=null, swapImport=null, swapFilter='checking', swapPage=1, swapSearch='', swapBusy=false;
