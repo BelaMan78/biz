@@ -5571,6 +5571,9 @@ window.handleSwapFileSelected=async function(){
     swapStatusMsg('Reading signs from the site…');
     await Promise.all(Array.from({length:8},reader));
     swapStatusMsg('Checking the list against the site…');
+    try{ await swapLoadRecords(); }catch(e){ console.warn(e); }
+    // a video we swapped earlier (record still in use) for this sign / field / old video
+    const prevNew=(it,cur)=>(swapRecords||[]).some(x=>x.signId===it.docId&&x.field===it.field&&x.newId===cur&&x.oldId===it.oldId&&x.status!=='reverted');
     const groups=new Map(); for(const w of $.WORDS){ const k=meaningKey(w); groups.set(k,(groups.get(k)||0)+1); }
     const seen=new Set(), out=[];
     // How many different new videos the file offers for each video slot (several = pick the one that matches)
@@ -5601,7 +5604,7 @@ window.handleSwapFileSelected=async function(){
         it.cur=cur;
         if(idx<0) bad(`This sign has no ${SWAP_FIELDS[it.field]} video #${it.slot}`);
         else if(cur===it.newId){ it.state='done'; it.why='Already using the new video'; }
-        else if(cur!==it.oldId && !opts.includes(cur)) bad(`The video on the site has changed since the list was made (site has ${cur}, list says ${it.oldId})`);
+        else if(cur!==it.oldId && !opts.includes(cur) && !prevNew(it,cur)) bad(`The video on the site has changed since the list was made (site has ${cur}, list says ${it.oldId})`);
         else{
           const nMeanings=groups.get(meaningKey(w))||1, nVids=list.filter(e=>swapEntryId(e)).length;
           if(it.optOf>1) it.manual.push(`${it.optOf} new videos are offered for this video — swap only the one that is the same sign`);
@@ -5626,7 +5629,6 @@ window.handleSwapFileSelected=async function(){
       else if(p==='unknown') it.unchecked=true;
       done++; if(done%10===0||done===toCheck.length) swapStatusMsg(`Checking new videos on YouTube… ${done} / ${toCheck.length}`); } };
     await Promise.all(Array.from({length:6},worker));
-    try{ await swapLoadRecords(); }catch(e){ console.warn(e); }
     swapImport={fileName:file.name, rows:out, words:swapBuildWords(out)};
     swapWordFilter='todo'; swapWordPage=1;
     swapStatusMsg('');
@@ -5692,7 +5694,19 @@ function swapBuildWords(rows){
     const quick=!seenStore[w.docId] && !note && !nUnseen && new Set(newIds).size===newIds.length &&
       slots.every(s=>s.opts.length===1&&((s.opts[0].state==='ready'&&s.cur===s.oldId)||s.opts[0].state==='done'));
     const state=quick?(allNew?'swapped':'ready'):(nUnseen?'todo':((allNew||checkedBefore)?'reviewed':'todo'));
-    return {...w, slots, quick, nUnseen, state};
+    // a video still showing the original (not one of our swapped-in videos)
+    slots.forEach(s=>{ s.isOrig=s.cur===s.oldId&&!recs.some(x=>x.field===s.field&&x.newId===s.cur&&x.status!=='reverted'); });
+    // Only one new video for this word (the word was signed once) → pick it for How to Sign:
+    // the first How to Sign video that still has the original; if none, the first Explanation that does.
+    let preset=null;
+    if(!quick&&state==='todo'){
+      const pool=new Set(slots.flatMap(s=>s.opts.filter(o=>nUnseen?o.unseen:true).map(o=>o.newId)));
+      const used=new Set(slots.map(s=>s.cur));
+      if(pool.size===1){ const clip=[...pool][0];
+        const t=!used.has(clip)&&slots.find(s=>s.isOrig&&s.opts.some(o=>o.newId===clip));
+        if(t) preset={key:t.key, newId:clip}; }
+    }
+    return {...w, slots, quick, nUnseen, state, preset};
   });
   return words.sort((a,b)=>String(a.word).localeCompare(String(b.word)));
 }
@@ -5793,8 +5807,9 @@ window.openSwapWord=function(docId){
   ov.className='modal-overlay show'; ov.id='swapWordModal'; ov.style.zIndex='1100';
   const slotHtml=(s,si)=>{
     const why=[...new Set(s.opts.flatMap(o=>o.manual||[]))].filter(x=>!/new videos are offered/.test(x)&&!/^compare old and new video/.test(x));
+    const pick=(w.preset&&w.preset.key===s.key)?w.preset.newId:s.cur;
     const choice=(val,label,badges,thumbId,thumbLbl,clip)=>{
-      const sel=(val==='old'?s.cur===s.oldId:s.cur===val);
+      const sel=(val==='old'?pick===s.oldId:pick===val);
       return `<div class="swap-choice${sel?' selected':''}"><label><input type="radio" name="swSlot${si}" value="${esc(val)}" ${sel?'checked':''}/> <span>${label}${badges}</span></label>
         ${swapThumb(val==='old'?s.oldId:val, thumbId, thumbLbl)}${clip?`<div class="swap-clip">${esc(clip)}</div>`:''}</div>`;
     };
@@ -5802,8 +5817,9 @@ window.openSwapWord=function(docId){
       <div class="swap-muted">Now on the site: <strong>${esc(swapNowText(s))}</strong>${why.length?` · ${esc(why.join('; '))}`:''}</div>
       <div class="swap-choices">
         ${choice('old', s.cur===s.oldId?'Keep the old video':'Go back to the old video', '', `swmO${si}`, `Play old video, ${swapSlotName(s)}`, '')}
+        ${s.cur!==s.oldId&&!s.opts.some(o=>o.newId===s.cur)?choice(s.cur,'Keep the new video now on the site',' <span class="swap-badge">swapped before</span>',`swmC${si}`,`Play the video now on the site, ${swapSlotName(s)}`,''):''}
         ${s.opts.map(o=>choice(o.newId, s.opts.length>1?`New video ${o.clipNo}`:'New video',
-          `${o.unseen?' <span class="swap-badge swap-st-new">new since last check</span>':''}${o.suggested?' <span class="swap-badge">suggested</span>':''}${o.background&&!/^(navy|深藍)$/i.test(o.background)?` <span class="swap-badge">${esc(o.background)} background</span>`:''}${o.unchecked?' <span class="swap-badge">not checked on YouTube</span>':''}`,
+          `${w.preset&&w.preset.key===s.key&&w.preset.newId===o.newId?' <span class="swap-badge swap-st-new">picked for you</span>':''}${o.unseen?' <span class="swap-badge swap-st-new">new since last check</span>':''}${o.suggested?' <span class="swap-badge">suggested</span>':''}${o.background&&!/^(navy|深藍)$/i.test(o.background)?` <span class="swap-badge">${esc(o.background)} background</span>`:''}${o.unchecked?' <span class="swap-badge">not checked on YouTube</span>':''}`,
           `swmN${si}_${o.clipNo}`, `Play new video ${o.clipNo}, ${swapSlotName(s)}`, o.clip)).join('')}
       </div>
       <p class="swap-slot-warn" role="alert"></p></fieldset>`;
@@ -5811,6 +5827,7 @@ window.openSwapWord=function(docId){
   ov.innerHTML=`<div class="modal-box swap-modal" role="dialog" aria-modal="true" aria-labelledby="swapModalTitle">
     <div class="modal-title"><span id="swapModalTitle">Check videos: ${esc(w.word)}</span><button type="button" class="swap-modal-x" data-x aria-label="Close"><i class="ti ti-x"></i></button></div>
     <p class="swap-note">Play the videos, then pick the one that should be on the site for each video below. Nothing changes until you press <strong>Save</strong>. You can open this word again later to change your choice.</p>
+    ${w.preset?(()=>{ const t=w.slots.find(s=>s.key===w.preset.key); return `<p class="swap-status swap-status-warn"><i class="ti ti-info-circle" aria-hidden="true"></i> This word has only one new video, so it is <strong>picked for ${esc(swapSlotName(t))}</strong>${t.field==='vid_how'?'':' (no How to Sign video still has the original)'}. If it is the explanation or a different sign, pick another place (or keep the old video), then press Save.</p>`; })():''}
     ${w.slots.map(slotHtml).join('')}
     <div class="swap-modal-foot"><div class="swap-modal-msg"><div class="swap-modal-sum" aria-live="polite"></div><p class="swap-modal-err" role="alert"></p></div>
       <div class="swap-modal-btns"><button type="button" class="btn" data-x>Cancel</button><button type="button" class="btn btn-primary" data-save>Save</button></div></div>
@@ -5896,7 +5913,7 @@ async function saveSwapWord(docId){
     // 2) then the new videos
     const rows=changes.filter(c=>c.to!==c.s.oldId).map(c=>{ const o=c.s.opts.find(x=>x.newId===c.to); o.optState=o.optState||o.state; o.state='ready'; return o; });
     if(rows.length){
-      await swapApplyRows(rows);
+      await swapApplyRows(rows,{checked:true});   // you compared the videos in the window → no second check
       for(const r of rows){
         const s=w.slots.find(x=>x.key===r.slotKey);
         if(r.state==='applied'){ s.cur=r.newId; nSwapped++; }
@@ -5908,7 +5925,7 @@ async function saveSwapWord(docId){
     await swapRememberSeen(w);
     closeSwapWord();
     const parts=[nSwapped?`${nSwapped} video(s) swapped`:'', nBack?`${nBack} back to the old video`:''].filter(Boolean);
-    swapStatusMsg(`“${esc(w.word)}” saved${parts.length?': '+esc(parts.join(', ')):' — no changes'}.${nSwapped?' New videos are in the <strong>Checking</strong> list below.':''}`,'ok');
+    swapStatusMsg(`“${esc(w.word)}” saved${parts.length?': '+esc(parts.join(', ')):' — no changes'}.${nSwapped?' Already checked, so they are under <strong>Looks good</strong> in the records below (Switch back is there if needed).':''}`,'ok');
     renderSwapImport(); renderSwapRecords();
   }catch(e){
     (e?.expected?console.warn:console.error)(e);
@@ -5919,7 +5936,7 @@ async function saveSwapWord(docId){
 }
 
 // Writes the swaps: re-reads every sign first, swaps only if the site still has the old video.
-async function swapApplyRows(rows){
+async function swapApplyRows(rows, opt={}){
   const now=Date.now(), me=swapMe();
   await swapLoadRecords();
   const bySign=new Map(); rows.forEach(r=>{ if(!bySign.has(r.docId)) bySign.set(r.docId,[]); bySign.get(r.docId).push(r); });
@@ -5941,11 +5958,12 @@ async function swapApplyRows(rows){
     const patch={}; for(const f of Object.keys(arrs)) patch[f]=Array.isArray(data[f])?arrs[f]:arrs[f][0];
     writes.push(['set',doc(db,'signs',signId),patch,{merge:true}]);
     for(const r of ok){
-      const rec={signId, word:data.en||r.word||'', field:r.field, slot:r.slot, oldId:r.oldId, newId:r.newId, status:'checking',
+      const rec={signId, word:data.en||r.word||'', field:r.field, slot:r.slot, oldId:r.oldId, newId:r.newId, status:opt.checked?'ok':'checking',
         clip:r.clip||'', background:r.background||'', note:[...(r.manual||[]),r.note].filter(Boolean).join('; '),
         createdAt:now, createdBy:me};
+      if(opt.checked){ rec.checkedAt=now; rec.checkedBy=me; }
       const id=swapRecordId(rec), prev=swapRecords.find(x=>x.id===id);
-      rec.log=[...(prev?.log||[]),{a:'swapped',at:now,by:me}];
+      rec.log=[...(prev?.log||[]),{a:opt.checked?'swapped (checked in the window)':'swapped',at:now,by:me}];
       writes.push(['set',doc(db,'videoSwaps',id),rec]);
       r.recId=id; r.rec=rec; r.state='applied';
     }
@@ -6058,7 +6076,8 @@ function renderSwapRecords(){
   const fb=document.getElementById('swapFilters');
   if(fb) fb.innerHTML=[['checking',`Checking (${counts.checking})`],['ok',`Looks good (${counts.ok})`],['reverted',`Switched back (${counts.reverted})`],['all',`All (${swapRecords.length})`]]
     .map(([k,l])=>`<button type="button" class="swap-chip${swapFilter===k?' active':''}" aria-pressed="${swapFilter===k}" onclick="setSwapFilter('${k}')">${l}</button>`).join('');
-  let list=swapRecords.filter(r=>swapFilter==='all'||r.status===swapFilter);
+  // a search looks in every group (Checking, Looks good, Switched back)
+  let list=swapRecords.filter(r=>swapSearch||swapFilter==='all'||r.status===swapFilter);
   if(swapSearch) list=list.filter(r=>String(r.word||'').toLowerCase().includes(swapSearch)||String(r.newId).toLowerCase()===swapSearch||String(r.oldId).toLowerCase()===swapSearch);
   list.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)||String(a.word).localeCompare(String(b.word)));
   if(!list.length){
@@ -6099,7 +6118,27 @@ async function renderSwapTab(){
   if(!$.isMainAdmin) return;
   renderSwapImport(); renderSwapRecords();
   try{ await swapLoadRecords(true); }catch(err){ console.error(err); const b=document.getElementById('swapRecordList'); if(b) b.innerHTML='<p class="swap-bad-txt">Could not load swap records. Check that the new Firestore rules are published.</p>'; return; }
+  try{ const n=await swapUpgradeWindowChecked(); if(n) swapStatusMsg(`${n} swap(s) you already checked in the word window were moved to <strong>Looks good</strong>.`,'ok'); }
+  catch(err){ console.warn(err); }
   renderSwapRecords();
+}
+// Swaps saved from the word window before they were marked as checked: the word's "checked" note
+// (saved at the same time, after the swap) shows they were compared already → Looks good.
+async function swapUpgradeWindowChecked(){
+  const todo=(swapRecords||[]).filter(r=>r.status==='checking'&&(()=>{ const n=swapChecked.get(r.signId);
+    return n&&(n.checkedAt||0)>=(r.createdAt||0)&&(n.seen||[]).includes(r.newId); })());
+  if(!todo.length) return 0;
+  const me=swapMe(), now=Date.now();
+  for(let i=0;i<todo.length;i+=400){
+    const b=writeBatch(db);
+    for(const r of todo.slice(i,i+400)){
+      const n=swapChecked.get(r.signId);
+      const patch={status:'ok', checkedAt:n.checkedAt||now, checkedBy:n.checkedBy||me, log:[...(r.log||[]),{a:'looks good (checked in the window)',at:now,by:me}]};
+      b.set(doc(db,'videoSwaps',r.id),patch,{merge:true}); Object.assign(r,patch);
+    }
+    await b.commit();
+  }
+  return todo.length;
 }
 window.refreshSwapRecords=renderSwapTab;
 
