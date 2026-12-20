@@ -54,6 +54,8 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--
 .site-footer{background:var(--gallaudet-navy);color:rgba(255,255,255,0.85);padding:32px 20px 28px;margin-top:40px;}
 .site-footer-inner{max-width:640px;margin:0 auto;text-align:center;}
 .site-footer-line a{display:inline-block;padding:5px 2px;}
+.site-footer-login{background:none;border:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:5px 2px;min-height:24px;}
+.site-footer-login:hover{color:#fff;}
 .site-footer :focus-visible{outline-color:#fff;}
 .site-footer-gallaudet-logo{height:110px;width:auto;display:none;margin:0 auto 16px;}
 .site-footer-gallaudet-logo[src]:not([src=""]){display:block;}
