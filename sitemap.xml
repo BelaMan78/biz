@@ -24,7 +24,7 @@
   <url><loc>https://signbusiness.org/sign/brokerage/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/buffer/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/debit/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/capital-gains/</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/capital-gains/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://signbusiness.org/sign/carryover/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/claim/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/company/</loc><lastmod>2026-12-19</lastmod></url>
@@ -92,7 +92,7 @@
   <url><loc>https://signbusiness.org/sign/tuition/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/trust-organization/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/transaction/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/title-insurance/</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/title-insurance/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://signbusiness.org/sign/third-party/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/term/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/technology/</loc><lastmod>2026-12-19</lastmod></url>
@@ -125,7 +125,7 @@
   <url><loc>https://signbusiness.org/sign/probability/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/revenue/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/retirement/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/policy/</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/policy/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://signbusiness.org/sign/plant/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/performance/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/pension/</loc><lastmod>2026-12-19</lastmod></url>
@@ -265,7 +265,7 @@
   <url><loc>https://signbusiness.org/sign/notarize/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/non-liquid/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/net-sales/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/negligence/</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/negligence/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://signbusiness.org/sign/national-debt/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/monopoly/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/paycheck/</loc><lastmod>2026-12-19</lastmod></url>
@@ -286,7 +286,7 @@
   <url><loc>https://signbusiness.org/sign/inventory/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/intellectual-property/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/integrate/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/insurance/</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/insurance/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://signbusiness.org/sign/install/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/innovation/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/inherit/</loc><lastmod>2026-12-19</lastmod></url>
@@ -342,7 +342,7 @@
   <url><loc>https://signbusiness.org/sign/variable/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/value/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/yield/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/withholding/</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/withholding/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://signbusiness.org/sign/upgrade/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/unofficial/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/unearned-income-revenue/</loc><lastmod>2026-12-19</lastmod></url>
@@ -446,8 +446,8 @@
   <url><loc>https://signbusiness.org/sign/exposure/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/exploitation/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/execute/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/exclusion/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/gross-pay/</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/exclusion/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/gross-pay/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://signbusiness.org/sign/goods/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/gift-tax-exclusion/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/equity-balance-sheet/</loc><lastmod>2026-12-19</lastmod></url>
@@ -466,7 +466,7 @@
   <url><loc>https://signbusiness.org/sign/delisting/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/deflation/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/default/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/deduction/</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/deduction/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://signbusiness.org/sign/culture/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/corporate/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/consolidation/</loc><lastmod>2026-12-19</lastmod></url>
@@ -507,7 +507,7 @@
   <url><loc>https://signbusiness.org/sign/acceleration/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/unlimited-liability/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/unlimited/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/umbrella-policy/</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/umbrella-policy/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://signbusiness.org/sign/trustee/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/treasury/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/temporary/</loc><lastmod>2026-12-19</lastmod></url>
@@ -515,7 +515,7 @@
   <url><loc>https://signbusiness.org/sign/surplus/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/strategy/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/statistics/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/social-security/</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/social-security/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://signbusiness.org/sign/slack/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/sinking-fund/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/targeting/</loc><lastmod>2026-12-19</lastmod></url>
@@ -529,7 +529,7 @@
   <url><loc>https://signbusiness.org/sign/reorganization/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/reliability/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/reimbursement/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/refund/</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/refund/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://signbusiness.org/sign/selling/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/property/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/product/</loc><lastmod>2026-12-19</lastmod></url>
@@ -537,7 +537,7 @@
   <url><loc>https://signbusiness.org/sign/private-law/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/price/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/prevention/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/premium/</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/premium/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://signbusiness.org/sign/redundancy/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/reconciliation/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/rebate/</loc><lastmod>2026-12-19</lastmod></url>
@@ -593,7 +593,7 @@
   <url><loc>https://signbusiness.org/sign/buyout/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/board-of-directors/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/binding/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/beneficiary/</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/beneficiary/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://signbusiness.org/sign/bear/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/bargaining/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/balloon-loan/</loc><lastmod>2026-12-19</lastmod></url>
@@ -694,7 +694,7 @@
   <url><loc>https://signbusiness.org/sign/control/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/contingency/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/digital-wallet/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/dependent/</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/dependent/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://signbusiness.org/sign/demand/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/integrity/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/inspection/</loc><lastmod>2026-12-19</lastmod></url>
@@ -780,12 +780,12 @@
   <url><loc>https://signbusiness.org/sign/medicare/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/access/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/accountability/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/adjusted-gross-income/</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/adjusted-gross-income/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://signbusiness.org/sign/average-tax-rate/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/earned-income/</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/earned-income/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://signbusiness.org/sign/estate-tax/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/inheritance-tax/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/investment-income/</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/investment-income/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://signbusiness.org/sign/standard-deduction/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/w-4/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/w-2/</loc><lastmod>2026-12-19</lastmod></url>
@@ -885,34 +885,34 @@
   <url><loc>https://signbusiness.org/sign/financial-responsibility-law/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/hazard/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/homeowner-s-insurance/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/household-inventory/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/insurance-company/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/insured/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/insurer/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/medical-payments-coverage/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/no-fault-system/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/peril/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/personal-property-floater/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/policyholder/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/property-damage-liability/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/risk/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/uninsured-motorist-protection/</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/household-inventory/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/insurance-company/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/insured/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/insurer/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/medical-payments-coverage/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/no-fault-system/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/peril/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/personal-property-floater/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/policyholder/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/property-damage-liability/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/risk/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/uninsured-motorist-protection/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://signbusiness.org/sign/basic-health-insurance-coverage/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/blue-cross/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/blue-shield/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/coinsurance/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/copayment/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/disability-income-insurance/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/exclusive-provider-organization/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/health-maintenance-organization/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/hospital-expense-coverage/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/long-term-care-ltc-insurance/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/medigap-insurance/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/physician-expense-insurance/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/point-of-service-pos-plan/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/preferred-provider-organization/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/cash-value/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/double-indemnity/</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/blue-cross/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/blue-shield/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/coinsurance/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/copayment/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/disability-income-insurance/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/exclusive-provider-organization/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/health-maintenance-organization/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/hospital-expense-coverage/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/long-term-care-ltc-insurance/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/medigap-insurance/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/physician-expense-insurance/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/point-of-service-pos-plan/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/preferred-provider-organization/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/cash-value/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/double-indemnity/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://signbusiness.org/sign/rider/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/term-insurance/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/universal-life-insurance/</loc><lastmod>2026-12-19</lastmod></url>
@@ -952,7 +952,7 @@
   <url><loc>https://signbusiness.org/sign/incontestability-clause/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/federal-student-loan/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/financial-aid-offer/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/fixed-rate-loan/</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/fixed-rate-loan/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://signbusiness.org/sign/forbearance/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/gift-aid/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/interest-rate/</loc><lastmod>2026-12-19</lastmod></url>
@@ -1046,11 +1046,11 @@
   <url><loc>https://signbusiness.org/sign/securities-exchange/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/stock-market-bubble/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/stop-loss-order/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/contingent-deferred-sales-load/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/expense-ratio/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/family-of-funds/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/income-dividends/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://signbusiness.org/sign/load-fund/</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/contingent-deferred-sales-load/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/expense-ratio/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/family-of-funds/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/income-dividends/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://signbusiness.org/sign/load-fund/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://signbusiness.org/sign/average-propensity-to-consume/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/consumer-price-index/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://signbusiness.org/sign/contraction/</loc><lastmod>2026-12-19</lastmod></url>
